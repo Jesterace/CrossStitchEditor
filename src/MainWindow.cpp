@@ -3,8 +3,11 @@
 
 #include <QAction>
 #include <QColor>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
+#include <QFormLayout>
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QLabel>
@@ -12,9 +15,16 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSpinBox>
 #include <QStatusBar>
 #include <QVBoxLayout>
 #include <QWidget>
+
+namespace {
+constexpr int DefaultPatternSize = 32;
+constexpr int MaxPatternSize = 300;
+constexpr const char *AppTitle = "CrossStitchEditor v0.5.00";
+}
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -24,7 +34,7 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::setupUi()
 {
-    setWindowTitle("CrossStitchEditor v0.4.00");
+    setWindowTitle(AppTitle);
     resize(1000, 700);
 
     setupMenus();
@@ -33,7 +43,7 @@ void MainWindow::setupUi()
     auto *layout = new QVBoxLayout(central);
 
     auto *label = new QLabel(
-        "CrossStitchEditor v0.4.00 — Save / Load Pattern Files\n"
+        "CrossStitchEditor v0.5.00 - Save / Load Pattern Files\n"
         "Choose a color, left-click to place stitch, right-click to erase.",
         central
     );
@@ -92,7 +102,7 @@ void MainWindow::setupMenus()
 {
     auto *fileMenu = menuBar()->addMenu("&File");
 
-    auto *newAction = fileMenu->addAction("&New");
+    auto *newAction = fileMenu->addAction("&New Pattern...");
     newAction->setShortcut(QKeySequence::New);
     connect(newAction, &QAction::triggered, this, &MainWindow::newPattern);
 
@@ -119,10 +129,37 @@ void MainWindow::setupMenus()
 
 void MainWindow::newPattern()
 {
-    m_canvas->clearPattern();
+    QDialog dialog(this);
+    dialog.setWindowTitle("New Pattern");
+
+    auto *layout = new QFormLayout(&dialog);
+
+    auto *widthSpinBox = new QSpinBox(&dialog);
+    widthSpinBox->setRange(1, MaxPatternSize);
+    widthSpinBox->setValue(DefaultPatternSize);
+
+    auto *heightSpinBox = new QSpinBox(&dialog);
+    heightSpinBox->setRange(1, MaxPatternSize);
+    heightSpinBox->setValue(DefaultPatternSize);
+
+    layout->addRow("&Width:", widthSpinBox);
+    layout->addRow("&Height:", heightSpinBox);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addRow(buttons);
+
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    m_canvas->resizePattern(widthSpinBox->value(), heightSpinBox->value());
     m_currentFilePath.clear();
-    setWindowTitle("CrossStitchEditor v0.4.00");
-    statusBar()->showMessage("New blank pattern");
+    setWindowTitle(AppTitle);
+    statusBar()->showMessage(
+        QString("New %1 x %2 pattern").arg(widthSpinBox->value()).arg(heightSpinBox->value())
+    );
 }
 
 void MainWindow::openPattern()
@@ -140,7 +177,7 @@ void MainWindow::openPattern()
 
     if (readPatternFile(filePath)) {
         m_currentFilePath = filePath;
-        setWindowTitle(QString("CrossStitchEditor v0.4.00 — %1").arg(filePath));
+        setWindowTitle(QString("%1 - %2").arg(AppTitle, filePath));
         statusBar()->showMessage("Pattern opened");
     }
 }
@@ -177,7 +214,7 @@ void MainWindow::savePatternAs()
 
     if (writePatternFile(finalPath)) {
         m_currentFilePath = finalPath;
-        setWindowTitle(QString("CrossStitchEditor v0.4.00 — %1").arg(finalPath));
+        setWindowTitle(QString("%1 - %2").arg(AppTitle, finalPath));
         statusBar()->showMessage("Pattern saved");
     }
 }

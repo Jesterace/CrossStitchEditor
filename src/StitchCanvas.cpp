@@ -25,11 +25,27 @@ void StitchCanvas::clearPattern()
     update();
 }
 
+void StitchCanvas::resizePattern(int width, int height)
+{
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+
+    m_gridWidth = width;
+    m_gridHeight = height;
+    m_cells.resize(m_gridWidth * m_gridHeight);
+    m_cells.fill(Qt::white);
+
+    updateCanvasSize();
+    updateGeometry();
+    update();
+}
+
 QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.4.00";
+    object["version"] = "0.5.00";
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
 
@@ -56,9 +72,7 @@ bool StitchCanvas::fromJson(const QJsonObject &object)
         return false;
     }
 
-    m_gridWidth = width;
-    m_gridHeight = height;
-    m_cells.resize(m_gridWidth * m_gridHeight);
+    resizePattern(width, height);
 
     for (int i = 0; i < cells.size(); ++i) {
         QColor color(cells[i].toString("#ffffff"));
@@ -70,8 +84,6 @@ bool StitchCanvas::fromJson(const QJsonObject &object)
         m_cells[i] = color;
     }
 
-    updateCanvasSize();
-    updateGeometry();
     update();
 
     return true;
@@ -84,7 +96,7 @@ int StitchCanvas::cellIndex(int x, int y) const
 
 void StitchCanvas::updateCanvasSize()
 {
-    setMinimumSize(m_gridWidth * m_cellSize + 1, m_gridHeight * m_cellSize + 1);
+    setFixedSize(m_gridWidth * m_cellSize + 1, m_gridHeight * m_cellSize + 1);
 }
 
 void StitchCanvas::paintEvent(QPaintEvent *event)

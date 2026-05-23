@@ -978,24 +978,32 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o
  /usr/include/qt6/QtGui/qtguiexports.h
  /usr/include/qt6/QtGui/qtguiglobal.h
  /usr/include/qt6/QtGui/qtransform.h
+ /usr/include/qt6/QtGui/qvalidator.h
  /usr/include/qt6/QtGui/qwindowdefs.h
+ /usr/include/qt6/QtWidgets/QDialog
+ /usr/include/qt6/QtWidgets/QDialogButtonBox
  /usr/include/qt6/QtWidgets/QFileDialog
+ /usr/include/qt6/QtWidgets/QFormLayout
  /usr/include/qt6/QtWidgets/QHBoxLayout
  /usr/include/qt6/QtWidgets/QLabel
+ /usr/include/qt6/QtWidgets/QLayout
  /usr/include/qt6/QtWidgets/QMainWindow
  /usr/include/qt6/QtWidgets/QMenuBar
  /usr/include/qt6/QtWidgets/QMessageBox
  /usr/include/qt6/QtWidgets/QPushButton
  /usr/include/qt6/QtWidgets/QScrollArea
+ /usr/include/qt6/QtWidgets/QSpinBox
  /usr/include/qt6/QtWidgets/QStatusBar
  /usr/include/qt6/QtWidgets/QVBoxLayout
  /usr/include/qt6/QtWidgets/QWidget
  /usr/include/qt6/QtWidgets/qabstractbutton.h
  /usr/include/qt6/QtWidgets/qabstractscrollarea.h
+ /usr/include/qt6/QtWidgets/qabstractspinbox.h
  /usr/include/qt6/QtWidgets/qboxlayout.h
  /usr/include/qt6/QtWidgets/qdialog.h
  /usr/include/qt6/QtWidgets/qdialogbuttonbox.h
  /usr/include/qt6/QtWidgets/qfiledialog.h
+ /usr/include/qt6/QtWidgets/qformlayout.h
  /usr/include/qt6/QtWidgets/qframe.h
  /usr/include/qt6/QtWidgets/qgridlayout.h
  /usr/include/qt6/QtWidgets/qlabel.h
@@ -1008,6 +1016,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o
  /usr/include/qt6/QtWidgets/qpushbutton.h
  /usr/include/qt6/QtWidgets/qscrollarea.h
  /usr/include/qt6/QtWidgets/qsizepolicy.h
+ /usr/include/qt6/QtWidgets/qspinbox.h
  /usr/include/qt6/QtWidgets/qstatusbar.h
  /usr/include/qt6/QtWidgets/qtabwidget.h
  /usr/include/qt6/QtWidgets/qtwidgets-config.h

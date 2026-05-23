@@ -976,24 +976,32 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtGui/qtguiexports.h \
   /usr/include/qt6/QtGui/qtguiglobal.h \
   /usr/include/qt6/QtGui/qtransform.h \
+  /usr/include/qt6/QtGui/qvalidator.h \
   /usr/include/qt6/QtGui/qwindowdefs.h \
+  /usr/include/qt6/QtWidgets/QDialog \
+  /usr/include/qt6/QtWidgets/QDialogButtonBox \
   /usr/include/qt6/QtWidgets/QFileDialog \
+  /usr/include/qt6/QtWidgets/QFormLayout \
   /usr/include/qt6/QtWidgets/QHBoxLayout \
   /usr/include/qt6/QtWidgets/QLabel \
+  /usr/include/qt6/QtWidgets/QLayout \
   /usr/include/qt6/QtWidgets/QMainWindow \
   /usr/include/qt6/QtWidgets/QMenuBar \
   /usr/include/qt6/QtWidgets/QMessageBox \
   /usr/include/qt6/QtWidgets/QPushButton \
   /usr/include/qt6/QtWidgets/QScrollArea \
+  /usr/include/qt6/QtWidgets/QSpinBox \
   /usr/include/qt6/QtWidgets/QStatusBar \
   /usr/include/qt6/QtWidgets/QVBoxLayout \
   /usr/include/qt6/QtWidgets/QWidget \
   /usr/include/qt6/QtWidgets/qabstractbutton.h \
   /usr/include/qt6/QtWidgets/qabstractscrollarea.h \
+  /usr/include/qt6/QtWidgets/qabstractspinbox.h \
   /usr/include/qt6/QtWidgets/qboxlayout.h \
   /usr/include/qt6/QtWidgets/qdialog.h \
   /usr/include/qt6/QtWidgets/qdialogbuttonbox.h \
   /usr/include/qt6/QtWidgets/qfiledialog.h \
+  /usr/include/qt6/QtWidgets/qformlayout.h \
   /usr/include/qt6/QtWidgets/qframe.h \
   /usr/include/qt6/QtWidgets/qgridlayout.h \
   /usr/include/qt6/QtWidgets/qlabel.h \
@@ -1006,6 +1014,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtWidgets/qpushbutton.h \
   /usr/include/qt6/QtWidgets/qscrollarea.h \
   /usr/include/qt6/QtWidgets/qsizepolicy.h \
+  /usr/include/qt6/QtWidgets/qspinbox.h \
   /usr/include/qt6/QtWidgets/qstatusbar.h \
   /usr/include/qt6/QtWidgets/qtabwidget.h \
   /usr/include/qt6/QtWidgets/qtwidgets-config.h \
@@ -2230,6 +2239,8 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/include/qt6/QtWidgets/qstatusbar.h:
 
+/usr/include/qt6/QtWidgets/qspinbox.h:
+
 /usr/include/qt6/QtWidgets/qscrollarea.h:
 
 /usr/include/qt6/QtWidgets/qpushbutton.h:
@@ -2258,7 +2269,15 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/include/qt6/QtWidgets/QStatusBar:
 
+/usr/include/qt6/QtWidgets/QSpinBox:
+
 /usr/include/qt6/QtWidgets/QScrollArea:
+
+/usr/include/qt6/QtWidgets/QPushButton:
+
+/usr/include/qt6/QtWidgets/QMenuBar:
+
+/usr/include/qt6/QtWidgets/QLayout:
 
 /usr/include/qt6/QtGui/qinputdevice.h:
 
@@ -2325,8 +2344,6 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/c++/16.1.1/debug/debug.h:
 
 /usr/include/qt6/QtCore/qfloat16.h:
-
-/usr/include/qt6/QtCore/qlatin1stringview.h:
 
 /usr/include/c++/16.1.1/debug/assertions.h:
 
@@ -2492,6 +2509,10 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/include/c++/16.1.1/bits/range_access.h:
 
+/usr/include/qt6/QtWidgets/QLabel:
+
+/usr/include/bits/types/__FILE.h:
+
 /usr/include/bits/types/struct_timeval.h:
 
 /usr/include/bits/types/error_t.h:
@@ -2513,6 +2534,10 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/c++/16.1.1/ext/type_traits.h:
 
 /usr/include/bits/setjmp.h:
+
+/usr/include/qt6/QtWidgets/QMessageBox:
+
+/usr/include/c++/16.1.1/bits/localefwd.h:
 
 /usr/include/bits/types/struct___jmp_buf_tag.h:
 
@@ -2692,10 +2717,6 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 
 /usr/include/c++/16.1.1/ext/numeric_traits.h:
 
-/usr/include/bits/types/__FILE.h:
-
-/usr/include/qt6/QtWidgets/QLabel:
-
 /usr/include/bits/long-double.h:
 
 /usr/include/qt6/QtCore/qsharedpointer_impl.h:
@@ -2754,8 +2775,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/libintl.h:
 
-/usr/include/qt6/QtWidgets/QMenuBar:
-
 /usr/include/bits/timex.h:
 
 /usr/include/c++/16.1.1/pstl/glue_numeric_defs.h:
@@ -2801,6 +2820,8 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/qt6/QtCore/qbytearrayalgorithms.h:
 
 /usr/include/bits/atomic_wide_counter.h:
+
+/usr/include/qt6/QtWidgets/qformlayout.h:
 
 /usr/include/c++/16.1.1/bits/cpp_type_traits.h:
 
@@ -3001,6 +3022,8 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/c++/16.1.1/variant:
 
 /usr/include/c++/16.1.1/vector:
+
+/usr/include/qt6/QtWidgets/qabstractspinbox.h:
 
 /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/atomic_word.h:
 
@@ -3209,10 +3232,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/qt6/QtCore/qswap.h:
 
 /usr/include/qt6/QtCore/qsysinfo.h:
-
-/usr/include/c++/16.1.1/bits/localefwd.h:
-
-/usr/include/qt6/QtWidgets/QMessageBox:
 
 /usr/lib/libXdmcp.so.6:
 
@@ -3442,4 +3461,12 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qvector.h:
 
-/usr/include/qt6/QtWidgets/QPushButton:
+/usr/include/qt6/QtGui/qvalidator.h:
+
+/usr/include/qt6/QtWidgets/QDialog:
+
+/usr/include/qt6/QtCore/qlatin1stringview.h:
+
+/usr/include/qt6/QtWidgets/QDialogButtonBox:
+
+/usr/include/qt6/QtWidgets/QFormLayout:

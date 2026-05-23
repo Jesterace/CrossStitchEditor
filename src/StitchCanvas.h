@@ -12,6 +12,7 @@ public:
 
     void setCurrentColor(const QColor &color);
     void clearPattern();
+    void resizePattern(int width, int height);
 
     QJsonObject toJson() const;
     bool fromJson(const QJsonObject &object);
