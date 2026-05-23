@@ -921,12 +921,15 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtGui/qtguiglobal.h \
   /usr/include/qt6/QtGui/qtransform.h \
   /usr/include/qt6/QtGui/qwindowdefs.h \
+  /usr/include/qt6/QtWidgets/QHBoxLayout \
   /usr/include/qt6/QtWidgets/QLabel \
   /usr/include/qt6/QtWidgets/QMainWindow \
+  /usr/include/qt6/QtWidgets/QPushButton \
   /usr/include/qt6/QtWidgets/QScrollArea \
   /usr/include/qt6/QtWidgets/QStatusBar \
   /usr/include/qt6/QtWidgets/QVBoxLayout \
   /usr/include/qt6/QtWidgets/QWidget \
+  /usr/include/qt6/QtWidgets/qabstractbutton.h \
   /usr/include/qt6/QtWidgets/qabstractscrollarea.h \
   /usr/include/qt6/QtWidgets/qboxlayout.h \
   /usr/include/qt6/QtWidgets/qframe.h \
@@ -935,6 +938,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtWidgets/qlayout.h \
   /usr/include/qt6/QtWidgets/qlayoutitem.h \
   /usr/include/qt6/QtWidgets/qmainwindow.h \
+  /usr/include/qt6/QtWidgets/qpushbutton.h \
   /usr/include/qt6/QtWidgets/qscrollarea.h \
   /usr/include/qt6/QtWidgets/qsizepolicy.h \
   /usr/include/qt6/QtWidgets/qstatusbar.h \
@@ -2092,6 +2096,14 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/crtendS.o:
 
+/usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/crtbeginS.o:
+
+/usr/lib/libmd4c.so.0:
+
+/usr/lib/libstdc++.so:
+
+/usr/lib/libgcc_s.so.1:
+
 /usr/include/bits/types/__sigset_t.h:
 
 /usr/include/qt6/QtGui/qguiapplication_platform.h:
@@ -2125,8 +2137,6 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/c++/16.1.1/iterator:
 
 /usr/include/qt6/QtCore/qtenvironmentvariables.h:
-
-/usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/crtbeginS.o:
 
 /usr/include/c++/16.1.1/ext/atomicity.h:
 
@@ -2189,8 +2199,6 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/asm-generic/errno-base.h:
 
 /usr/include/c++/16.1.1/bits/vector.tcc:
-
-/usr/include/qt6/QtCore/qabstracteventdispatcher.h:
 
 /usr/include/c++/16.1.1/bits/stringfwd.h:
 
@@ -2273,6 +2281,10 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/lib32/libbrotlicommon.so.1:
 
 /usr/include/c++/16.1.1/bits/node_handle.h:
+
+/usr/lib/libm.so:
+
+/usr/include/c++/16.1.1/bits/nested_exception.h:
 
 /usr/include/c++/16.1.1/bits/move.h:
 
@@ -2400,10 +2412,6 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o:
 
 /usr/include/c++/16.1.1/bits/locale_classes.tcc:
 
-/usr/include/c++/16.1.1/bits/nested_exception.h:
-
-/usr/lib/libm.so:
-
 /usr/include/bits/select.h:
 
 /home/jared/Projects/CrossStitchEditor/src/MainWindow.cpp:
@@ -2499,6 +2507,10 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 /usr/include/asm-generic/int-ll64.h:
 
 /usr/include/qt6/QtCore/qxptype_traits.h:
+
+/usr/include/qt6/QtCore/qabstracteventdispatcher.h:
+
+/usr/include/qt6/QtWidgets/QHBoxLayout:
 
 /usr/include/c++/16.1.1/ext/numeric_traits.h:
 
@@ -2706,8 +2718,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qiterable.h:
 
-/usr/include/bits/types/wint_t.h:
-
 /usr/include/c++/16.1.1/tr1/poly_laguerre.tcc:
 
 /usr/include/qt6/QtGui/qguiapplication.h:
@@ -2799,10 +2809,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/bits/types/clock_t.h:
 
 /usr/include/c++/16.1.1/utility:
-
-/usr/lib/libmd4c.so.0:
-
-/usr/lib/libstdc++.so:
 
 /usr/include/c++/16.1.1/variant:
 
@@ -2967,8 +2973,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/qt6/QtCore/qobjectdefs.h:
 
 /usr/include/qt6/QtCore/qpoint.h:
-
-/usr/lib/libgcc_s.so.1:
 
 /usr/include/qt6/QtCore/qscopeguard.h:
 
@@ -3164,7 +3168,15 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qvector.h:
 
+/usr/include/qt6/QtWidgets/QPushButton:
+
 /usr/include/qt6/QtWidgets/QStatusBar:
+
+/usr/include/bits/types/wint_t.h:
+
+/usr/include/qt6/QtWidgets/qabstractbutton.h:
+
+/usr/include/qt6/QtCore/QRect:
 
 /usr/include/qt6/QtWidgets/qabstractscrollarea.h:
 
@@ -3174,11 +3186,11 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtWidgets/qlayout.h:
 
+/usr/include/qt6/QtWidgets/qpushbutton.h:
+
 /usr/include/qt6/QtWidgets/qscrollarea.h:
 
 /usr/include/qt6/QtWidgets/qstatusbar.h:
-
-/usr/include/qt6/QtCore/QRect:
 
 /usr/include/qt6/QtCore/QSizeF:
 

@@ -14,6 +14,11 @@ StitchCanvas::StitchCanvas(QWidget *parent)
     setMouseTracking(true);
 }
 
+void StitchCanvas::setCurrentColor(const QColor &color)
+{
+    m_currentColor = color;
+}
+
 int StitchCanvas::cellIndex(int x, int y) const
 {
     return y * m_gridWidth + x;
@@ -36,7 +41,6 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
         }
     }
 
-    // Center guide lines
     painter.setPen(QPen(Qt::red, 2));
 
     int centerX = (m_gridWidth * m_cellSize) / 2;
@@ -56,7 +60,7 @@ void StitchCanvas::mousePressEvent(QMouseEvent *event)
     }
 
     if (event->button() == Qt::LeftButton) {
-        m_cells[cellIndex(gridX, gridY)] = QColor("#3b82f6");
+        m_cells[cellIndex(gridX, gridY)] = m_currentColor;
     } else if (event->button() == Qt::RightButton) {
         m_cells[cellIndex(gridX, gridY)] = Qt::white;
     }
