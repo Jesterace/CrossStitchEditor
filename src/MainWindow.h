@@ -7,12 +7,14 @@
 #include <QString>
 #include <QVector>
 
+#include "StitchCanvas.h"
+
+class QAction;
 class QGridLayout;
 class QLabel;
 class QPushButton;
 class QTableWidget;
 class QWidget;
-class StitchCanvas;
 
 struct ProjectPaletteEntry {
     QString code;
@@ -30,6 +32,17 @@ struct CopiedCellBlock {
     bool isValid() const
     {
         return width > 0 && height > 0 && cells.size() == width * height;
+    }
+};
+
+struct ProjectSnapshot {
+    StitchCanvas::PatternSnapshot pattern;
+    QVector<ProjectPaletteEntry> palette;
+    int selectedPaletteIndex = 0;
+
+    bool isValid() const
+    {
+        return pattern.isValid() && !palette.isEmpty();
     }
 };
 
@@ -63,6 +76,8 @@ private:
     void openPattern();
     void savePattern();
     void savePatternAs();
+    void undo();
+    void redo();
     void copySelection();
     void cutSelection();
     void pasteClipboard();
@@ -72,6 +87,12 @@ private:
     bool readPatternFile(const QString &filePath);
     bool copySelectionToClipboard();
     bool restoreClipboardPaletteColors();
+    void pushUndoSnapshot();
+    void popUndoSnapshot();
+    void clearUndoHistory();
+    void updateHistoryActions();
+    ProjectSnapshot projectSnapshot() const;
+    void restoreProjectSnapshot(const ProjectSnapshot &snapshot);
     int findPaletteEntryByHex(const QString &hex) const;
     bool symbolIsInUse(const QString &symbol) const;
     QString uniquePasteCode(const QString &preferredCode, const QString &hex) const;
@@ -80,9 +101,13 @@ private:
     QWidget *m_swatchContainer = nullptr;
     QGridLayout *m_swatchGrid = nullptr;
     QTableWidget *m_legendTable = nullptr;
+    QAction *m_undoAction = nullptr;
+    QAction *m_redoAction = nullptr;
     QVector<QPushButton *> m_colorSwatches;
     QVector<ProjectPaletteEntry> m_projectPalette;
     CopiedCellBlock m_clipboard;
+    QVector<ProjectSnapshot> m_undoStack;
+    QVector<ProjectSnapshot> m_redoStack;
     QLabel *m_selectedPreview = nullptr;
     QLabel *m_selectedCodeValue = nullptr;
     QLabel *m_selectedNameValue = nullptr;

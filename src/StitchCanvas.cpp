@@ -55,6 +55,7 @@ void StitchCanvas::setCurrentTool(Tool tool)
     m_currentTool = tool;
     resetDragState();
     m_isSelecting = false;
+    m_mouseEditSnapshotTaken = false;
     updateToolCursor();
 }
 
@@ -276,11 +277,46 @@ QPoint StitchCanvas::lastClickedCell() const
     return m_lastClickedCell;
 }
 
+StitchCanvas::PatternSnapshot StitchCanvas::patternSnapshot() const
+{
+    PatternSnapshot snapshot;
+    snapshot.width = m_gridWidth;
+    snapshot.height = m_gridHeight;
+    snapshot.cells = m_cells;
+    snapshot.hasSelection = m_hasSelection;
+    snapshot.selectionAnchor = m_selectionAnchor;
+    snapshot.selectionCurrent = m_selectionCurrent;
+    snapshot.lastClickedCell = m_lastClickedCell;
+    return snapshot;
+}
+
+void StitchCanvas::restorePatternSnapshot(const PatternSnapshot &snapshot)
+{
+    if (!snapshot.isValid()) {
+        return;
+    }
+
+    m_gridWidth = snapshot.width;
+    m_gridHeight = snapshot.height;
+    m_cells = snapshot.cells;
+    m_hasSelection = snapshot.hasSelection;
+    m_isSelecting = false;
+    m_selectionAnchor = snapshot.selectionAnchor;
+    m_selectionCurrent = snapshot.selectionCurrent;
+    m_lastClickedCell = snapshot.lastClickedCell;
+    m_mouseEditSnapshotTaken = false;
+
+    updateCanvasSize();
+    updateGeometry();
+    update();
+    emit cellsChanged();
+}
+
 QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.11.00";
+    object["version"] = "0.12.00";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
@@ -382,6 +418,16 @@ void StitchCanvas::resetDragState()
     m_lastAppliedButton = Qt::NoButton;
 }
 
+void StitchCanvas::beginMouseEditIfNeeded()
+{
+    if (m_mouseEditSnapshotTaken) {
+        return;
+    }
+
+    emit editAboutToChange();
+    m_mouseEditSnapshotTaken = true;
+}
+
 bool StitchCanvas::applyToolAtCell(int gridX, int gridY, Qt::MouseButton button)
 {
     const int index = cellIndex(gridX, gridY);
@@ -391,6 +437,7 @@ bool StitchCanvas::applyToolAtCell(int gridX, int gridY, Qt::MouseButton button)
             return false;
         }
 
+        beginMouseEditIfNeeded();
         m_cells[index] = QColor();
         return true;
     }
@@ -400,6 +447,7 @@ bool StitchCanvas::applyToolAtCell(int gridX, int gridY, Qt::MouseButton button)
             return false;
         }
 
+        beginMouseEditIfNeeded();
         m_cells[index] = m_currentColor;
         return true;
     }
@@ -410,6 +458,7 @@ bool StitchCanvas::applyToolAtCell(int gridX, int gridY, Qt::MouseButton button)
             return false;
         }
 
+        beginMouseEditIfNeeded();
         floodFill(gridX, gridY, targetColor, m_currentColor);
         return true;
     }
@@ -623,6 +672,7 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
 void StitchCanvas::mousePressEvent(QMouseEvent *event)
 {
     resetDragState();
+    m_mouseEditSnapshotTaken = false;
 
     int gridX = 0;
     int gridY = 0;
@@ -724,9 +774,11 @@ void StitchCanvas::mouseReleaseEvent(QMouseEvent *event)
             m_selectionCurrent = QPoint(gridX, gridY);
         }
         m_isSelecting = false;
+        m_mouseEditSnapshotTaken = false;
         update();
         return;
     }
 
     resetDragState();
+    m_mouseEditSnapshotTaken = false;
 }

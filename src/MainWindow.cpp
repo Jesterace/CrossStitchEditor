@@ -43,8 +43,9 @@ namespace {
 constexpr int DefaultPatternSize = 32;
 constexpr int MaxPatternSize = 300;
 constexpr int SwatchColumns = 5;
-constexpr const char *AppVersion = "0.11.00";
-constexpr const char *AppTitle = "CrossStitchEditor v0.11.00";
+constexpr int UndoHistoryLimit = 50;
+constexpr const char *AppVersion = "0.12.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.12.00";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -207,6 +208,17 @@ void addColorSymbol(QHash<QString, QString> &colorSymbols, const QString &hex, c
 
     colorSymbols.insert(color.name(QColor::HexRgb).toLower(), symbol);
 }
+
+bool cellBlockHasStitches(const QVector<QColor> &cells)
+{
+    for (const QColor &color : cells) {
+        if (color.isValid()) {
+            return true;
+        }
+    }
+
+    return false;
+}
 }
 
 MainWindow::MainWindow(QWidget *parent)
@@ -230,6 +242,7 @@ void MainWindow::setupUi()
 
     m_canvas = new StitchCanvas(central);
     updateCanvasColorSymbols();
+    connect(m_canvas, &StitchCanvas::editAboutToChange, this, &MainWindow::pushUndoSnapshot);
     connect(m_canvas, &StitchCanvas::cellsChanged, this, &MainWindow::rebuildLegend);
 
     auto *toolPanel = new QWidget(central);
@@ -435,6 +448,7 @@ void MainWindow::setupUi()
     layout->addWidget(rightPanel);
     setCentralWidget(central);
     selectPaletteEntry(0);
+    updateHistoryActions();
 }
 
 void MainWindow::selectPaletteEntry(int index)
@@ -483,6 +497,7 @@ void MainWindow::addOrSelectColor(const QString &code, const QString &name, cons
         return;
     }
 
+    pushUndoSnapshot();
     m_projectPalette.append({code.trimmed(), name.trimmed(), normalizedColorHex, symbol});
     rebuildPaletteSwatches();
     rebuildLegend();
@@ -518,7 +533,10 @@ void MainWindow::removeSelectedColor()
         if (response != QMessageBox::Yes) {
             return;
         }
+    }
 
+    pushUndoSnapshot();
+    if (stitchCount > 0) {
         m_canvas->clearColor(color);
     }
 
@@ -864,6 +882,16 @@ void MainWindow::setupMenus()
 
     auto *editMenu = menuBar()->addMenu("&Edit");
 
+    m_undoAction = editMenu->addAction("&Undo");
+    m_undoAction->setShortcut(QKeySequence::Undo);
+    connect(m_undoAction, &QAction::triggered, this, &MainWindow::undo);
+
+    m_redoAction = editMenu->addAction("&Redo");
+    m_redoAction->setShortcuts({QKeySequence("Ctrl+Y"), QKeySequence("Ctrl+Shift+Z")});
+    connect(m_redoAction, &QAction::triggered, this, &MainWindow::redo);
+
+    editMenu->addSeparator();
+
     auto *copyAction = editMenu->addAction("&Copy");
     copyAction->setShortcut(QKeySequence::Copy);
     connect(copyAction, &QAction::triggered, this, &MainWindow::copySelection);
@@ -883,6 +911,32 @@ void MainWindow::setupMenus()
     connect(deleteAction, &QAction::triggered, this, &MainWindow::deleteSelection);
 }
 
+void MainWindow::undo()
+{
+    if (m_undoStack.isEmpty()) {
+        return;
+    }
+
+    const ProjectSnapshot snapshot = m_undoStack.takeLast();
+    m_redoStack.append(projectSnapshot());
+    restoreProjectSnapshot(snapshot);
+    updateHistoryActions();
+    statusBar()->showMessage("Undo");
+}
+
+void MainWindow::redo()
+{
+    if (m_redoStack.isEmpty()) {
+        return;
+    }
+
+    const ProjectSnapshot snapshot = m_redoStack.takeLast();
+    m_undoStack.append(projectSnapshot());
+    restoreProjectSnapshot(snapshot);
+    updateHistoryActions();
+    statusBar()->showMessage("Redo");
+}
+
 void MainWindow::copySelection()
 {
     copySelectionToClipboard();
@@ -894,6 +948,12 @@ void MainWindow::cutSelection()
         return;
     }
 
+    if (!cellBlockHasStitches(m_clipboard.cells)) {
+        statusBar()->showMessage("Selection copied; no stitched cells to clear");
+        return;
+    }
+
+    pushUndoSnapshot();
     const bool changed = m_canvas->clearSelectedCells();
     statusBar()->showMessage(changed ? "Selection cut" : "Selection copied; no stitched cells to clear");
 }
@@ -915,17 +975,22 @@ void MainWindow::pasteClipboard()
         return;
     }
 
-    restoreClipboardPaletteColors();
+    pushUndoSnapshot();
+    const bool paletteChanged = restoreClipboardPaletteColors();
 
     StitchCanvas::CellBlock block;
     block.width = m_clipboard.width;
     block.height = m_clipboard.height;
     block.cells = m_clipboard.cells;
 
-    m_canvas->pasteCellBlock(block, targetCell);
-    statusBar()->showMessage(
-        QString("Pasted %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height)
-    );
+    const bool cellsChanged = m_canvas->pasteCellBlock(block, targetCell);
+    if (!paletteChanged && !cellsChanged) {
+        popUndoSnapshot();
+        statusBar()->showMessage("Paste did not change the pattern");
+        return;
+    }
+
+    statusBar()->showMessage(QString("Pasted %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height));
 }
 
 void MainWindow::deleteSelection()
@@ -935,6 +1000,13 @@ void MainWindow::deleteSelection()
         return;
     }
 
+    const StitchCanvas::CellBlock block = m_canvas->selectedCellBlock();
+    if (!cellBlockHasStitches(block.cells)) {
+        statusBar()->showMessage("Selection already empty");
+        return;
+    }
+
+    pushUndoSnapshot();
     const bool changed = m_canvas->clearSelectedCells();
     statusBar()->showMessage(changed ? "Selection cleared" : "Selection already empty");
 }
@@ -1033,6 +1105,79 @@ bool MainWindow::restoreClipboardPaletteColors()
     return changed;
 }
 
+void MainWindow::pushUndoSnapshot()
+{
+    const ProjectSnapshot snapshot = projectSnapshot();
+    if (!snapshot.isValid()) {
+        return;
+    }
+
+    m_undoStack.append(snapshot);
+    while (m_undoStack.size() > UndoHistoryLimit) {
+        m_undoStack.removeFirst();
+    }
+
+    m_redoStack.clear();
+    updateHistoryActions();
+}
+
+void MainWindow::popUndoSnapshot()
+{
+    if (!m_undoStack.isEmpty()) {
+        m_undoStack.removeLast();
+    }
+    updateHistoryActions();
+}
+
+void MainWindow::clearUndoHistory()
+{
+    m_undoStack.clear();
+    m_redoStack.clear();
+    updateHistoryActions();
+}
+
+void MainWindow::updateHistoryActions()
+{
+    if (m_undoAction != nullptr) {
+        m_undoAction->setEnabled(!m_undoStack.isEmpty());
+    }
+
+    if (m_redoAction != nullptr) {
+        m_redoAction->setEnabled(!m_redoStack.isEmpty());
+    }
+}
+
+ProjectSnapshot MainWindow::projectSnapshot() const
+{
+    ProjectSnapshot snapshot;
+    if (m_canvas != nullptr) {
+        snapshot.pattern = m_canvas->patternSnapshot();
+    }
+    snapshot.palette = m_projectPalette;
+    snapshot.selectedPaletteIndex = m_selectedPaletteIndex;
+    return snapshot;
+}
+
+void MainWindow::restoreProjectSnapshot(const ProjectSnapshot &snapshot)
+{
+    if (!snapshot.isValid()) {
+        return;
+    }
+
+    m_projectPalette = snapshot.palette;
+    m_selectedPaletteIndex = snapshot.selectedPaletteIndex;
+    if (m_selectedPaletteIndex < 0 || m_selectedPaletteIndex >= m_projectPalette.size()) {
+        m_selectedPaletteIndex = 0;
+    }
+
+    if (m_canvas != nullptr) {
+        m_canvas->restorePatternSnapshot(snapshot.pattern);
+    }
+
+    refreshProjectPaletteUi();
+    selectPaletteEntry(m_selectedPaletteIndex);
+}
+
 void MainWindow::newPattern()
 {
     QDialog dialog(this);
@@ -1064,6 +1209,7 @@ void MainWindow::newPattern()
     resetProjectPalette();
     refreshProjectPaletteUi();
     selectPaletteEntry(0);
+    clearUndoHistory();
     m_currentFilePath.clear();
     setWindowTitle(AppTitle);
     statusBar()->showMessage(
@@ -1174,6 +1320,7 @@ bool MainWindow::readPatternFile(const QString &filePath)
     m_selectedPaletteIndex = 0;
     refreshProjectPaletteUi();
     selectPaletteEntry(0);
+    clearUndoHistory();
 
     return true;
 }

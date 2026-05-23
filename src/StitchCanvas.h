@@ -33,6 +33,21 @@ public:
         }
     };
 
+    struct PatternSnapshot {
+        int width = 0;
+        int height = 0;
+        QVector<QColor> cells;
+        bool hasSelection = false;
+        QPoint selectionAnchor = QPoint(-1, -1);
+        QPoint selectionCurrent = QPoint(-1, -1);
+        QPoint lastClickedCell = QPoint(-1, -1);
+
+        bool isValid() const
+        {
+            return width > 0 && height > 0 && cells.size() == width * height;
+        }
+    };
+
     explicit StitchCanvas(QWidget *parent = nullptr);
 
     void setCurrentColor(const QColor &color);
@@ -52,11 +67,14 @@ public:
     bool pasteCellBlock(const CellBlock &block, const QPoint &topLeft);
     bool hasLastClickedCell() const;
     QPoint lastClickedCell() const;
+    PatternSnapshot patternSnapshot() const;
+    void restorePatternSnapshot(const PatternSnapshot &snapshot);
 
     QJsonObject toJson() const;
     bool fromJson(const QJsonObject &object);
 
 signals:
+    void editAboutToChange();
     void cellsChanged();
 
 protected:
@@ -77,6 +95,7 @@ private:
     QPoint m_selectionAnchor = QPoint(-1, -1);
     QPoint m_selectionCurrent = QPoint(-1, -1);
     QPoint m_lastClickedCell = QPoint(-1, -1);
+    bool m_mouseEditSnapshotTaken = false;
 
     QColor m_currentColor = QColor("#2696B6");
     Tool m_currentTool = Tool::Pencil;
@@ -88,6 +107,7 @@ private:
     bool isContinuousToolButton(Qt::MouseButton button) const;
     void rememberAppliedCell(int gridX, int gridY, Qt::MouseButton button);
     void resetDragState();
+    void beginMouseEditIfNeeded();
     bool applyToolAtCell(int gridX, int gridY, Qt::MouseButton button);
     bool applyToolAlongLine(int startX, int startY, int endX, int endY, Qt::MouseButton button);
     void floodFill(int x, int y, const QColor &targetColor, const QColor &replacementColor);
