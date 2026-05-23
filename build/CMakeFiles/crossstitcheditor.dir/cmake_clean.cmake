@@ -7,6 +7,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.o.d"
   "CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o"
   "CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o.d"
+  "CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o"
+  "CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o.d"
   "CMakeFiles/crossstitcheditor.dir/src/main.cpp.o"
   "CMakeFiles/crossstitcheditor.dir/src/main.cpp.o.d"
   "crossstitcheditor"

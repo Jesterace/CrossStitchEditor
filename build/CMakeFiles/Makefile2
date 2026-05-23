@@ -84,16 +84,16 @@ clean: CMakeFiles/crossstitcheditor_autogen.dir/clean
 # Target rules for target CMakeFiles/crossstitcheditor.dir
 
 # All Build rule for target.
-CMakeFiles/crossstitcheditor.dir/all: CMakeFiles/crossstitcheditor_autogen_timestamp_deps.dir/all
 CMakeFiles/crossstitcheditor.dir/all: CMakeFiles/crossstitcheditor_autogen.dir/all
+CMakeFiles/crossstitcheditor.dir/all: CMakeFiles/crossstitcheditor_autogen_timestamp_deps.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor.dir/build.make CMakeFiles/crossstitcheditor.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor.dir/build.make CMakeFiles/crossstitcheditor.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/jared/Projects/CrossStitchEditor/build/CMakeFiles --progress-num=1,2,3,4 "Built target crossstitcheditor"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/jared/Projects/CrossStitchEditor/build/CMakeFiles --progress-num=1,2,3,4,5 "Built target crossstitcheditor"
 .PHONY : CMakeFiles/crossstitcheditor.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/crossstitcheditor.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/jared/Projects/CrossStitchEditor/build/CMakeFiles 5
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/jared/Projects/CrossStitchEditor/build/CMakeFiles 6
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/crossstitcheditor.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /home/jared/Projects/CrossStitchEditor/build/CMakeFiles 0
 .PHONY : CMakeFiles/crossstitcheditor.dir/rule
@@ -105,7 +105,7 @@ crossstitcheditor: CMakeFiles/crossstitcheditor.dir/rule
 # codegen rule for target.
 CMakeFiles/crossstitcheditor.dir/codegen: CMakeFiles/crossstitcheditor_autogen_timestamp_deps.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor.dir/build.make CMakeFiles/crossstitcheditor.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/jared/Projects/CrossStitchEditor/build/CMakeFiles --progress-num=1,2,3,4 "Finished codegen for target crossstitcheditor"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/jared/Projects/CrossStitchEditor/build/CMakeFiles --progress-num=1,2,3,4,5 "Finished codegen for target crossstitcheditor"
 .PHONY : CMakeFiles/crossstitcheditor.dir/codegen
 
 # clean rule for target.
@@ -152,7 +152,7 @@ CMakeFiles/crossstitcheditor_autogen_timestamp_deps.dir/clean:
 CMakeFiles/crossstitcheditor_autogen.dir/all: CMakeFiles/crossstitcheditor_autogen_timestamp_deps.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor_autogen.dir/build.make CMakeFiles/crossstitcheditor_autogen.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor_autogen.dir/build.make CMakeFiles/crossstitcheditor_autogen.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/jared/Projects/CrossStitchEditor/build/CMakeFiles --progress-num=5 "Built target crossstitcheditor_autogen"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/jared/Projects/CrossStitchEditor/build/CMakeFiles --progress-num=6 "Built target crossstitcheditor_autogen"
 .PHONY : CMakeFiles/crossstitcheditor_autogen.dir/all
 
 # Build rule for subdir invocation for target.
@@ -169,7 +169,7 @@ crossstitcheditor_autogen: CMakeFiles/crossstitcheditor_autogen.dir/rule
 # codegen rule for target.
 CMakeFiles/crossstitcheditor_autogen.dir/codegen: CMakeFiles/crossstitcheditor_autogen_timestamp_deps.dir/all
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor_autogen.dir/build.make CMakeFiles/crossstitcheditor_autogen.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/jared/Projects/CrossStitchEditor/build/CMakeFiles --progress-num=5 "Finished codegen for target crossstitcheditor_autogen"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/jared/Projects/CrossStitchEditor/build/CMakeFiles --progress-num=6 "Finished codegen for target crossstitcheditor_autogen"
 .PHONY : CMakeFiles/crossstitcheditor_autogen.dir/codegen
 
 # clean rule for target.

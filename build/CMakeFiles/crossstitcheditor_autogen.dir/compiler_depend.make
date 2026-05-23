@@ -7,6 +7,8 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
   crossstitcheditor_autogen/moc_predefs.h \
   /home/jared/Projects/CrossStitchEditor/src/MainWindow.cpp \
   /home/jared/Projects/CrossStitchEditor/src/MainWindow.h \
+  /home/jared/Projects/CrossStitchEditor/src/StitchCanvas.cpp \
+  /home/jared/Projects/CrossStitchEditor/src/StitchCanvas.h \
   /home/jared/Projects/CrossStitchEditor/src/main.cpp \
   /usr/bin/cmake \
   /usr/include/alloca.h \
@@ -844,81 +846,22 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
   /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/stdarg.h \
   /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/stdbool.h \
   /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/stddef.h \
-  /usr/share/cmake/Modules/CMakeCXXCompiler.cmake.in \
-  /usr/share/cmake/Modules/CMakeCXXCompilerABI.cpp \
   /usr/share/cmake/Modules/CMakeCXXInformation.cmake \
   /usr/share/cmake/Modules/CMakeCheckCompilerFlagCommonPatterns.cmake \
   /usr/share/cmake/Modules/CMakeCommonLanguageInclude.cmake \
-  /usr/share/cmake/Modules/CMakeCompilerIdDetection.cmake \
-  /usr/share/cmake/Modules/CMakeDetermineCXXCompiler.cmake \
-  /usr/share/cmake/Modules/CMakeDetermineCompiler.cmake \
-  /usr/share/cmake/Modules/CMakeDetermineCompilerABI.cmake \
-  /usr/share/cmake/Modules/CMakeDetermineCompilerId.cmake \
-  /usr/share/cmake/Modules/CMakeDetermineCompilerSupport.cmake \
-  /usr/share/cmake/Modules/CMakeDetermineSystem.cmake \
-  /usr/share/cmake/Modules/CMakeFindBinUtils.cmake \
   /usr/share/cmake/Modules/CMakeFindDependencyMacro.cmake \
   /usr/share/cmake/Modules/CMakeGenericSystem.cmake \
   /usr/share/cmake/Modules/CMakeInitializeConfigs.cmake \
   /usr/share/cmake/Modules/CMakeLanguageInformation.cmake \
-  /usr/share/cmake/Modules/CMakeParseImplicitIncludeInfo.cmake \
-  /usr/share/cmake/Modules/CMakeParseImplicitLinkInfo.cmake \
-  /usr/share/cmake/Modules/CMakeParseLibraryArchitecture.cmake \
-  /usr/share/cmake/Modules/CMakeSystem.cmake.in \
   /usr/share/cmake/Modules/CMakeSystemSpecificInformation.cmake \
   /usr/share/cmake/Modules/CMakeSystemSpecificInitialize.cmake \
-  /usr/share/cmake/Modules/CMakeTestCXXCompiler.cmake \
-  /usr/share/cmake/Modules/CMakeTestCompilerCommon.cmake \
-  /usr/share/cmake/Modules/CMakeUnixFindMake.cmake \
   /usr/share/cmake/Modules/CheckCXXCompilerFlag.cmake \
   /usr/share/cmake/Modules/CheckCXXSourceCompiles.cmake \
   /usr/share/cmake/Modules/CheckIncludeFileCXX.cmake \
   /usr/share/cmake/Modules/CheckLibraryExists.cmake \
-  /usr/share/cmake/Modules/Compiler/ADSP-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/ARMCC-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/ARMClang-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/AppleClang-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Borland-DetermineCompiler.cmake \
   /usr/share/cmake/Modules/Compiler/CMakeCommonCompilerMacros.cmake \
-  /usr/share/cmake/Modules/Compiler/Clang-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Clang-DetermineCompilerInternal.cmake \
-  /usr/share/cmake/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Cray-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/CrayClang-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Diab-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Embarcadero-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Fujitsu-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/GHS-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake \
   /usr/share/cmake/Modules/Compiler/GNU-CXX.cmake \
-  /usr/share/cmake/Modules/Compiler/GNU-FindBinUtils.cmake \
   /usr/share/cmake/Modules/Compiler/GNU.cmake \
-  /usr/share/cmake/Modules/Compiler/HP-CXX-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/IAR-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake \
-  /usr/share/cmake/Modules/Compiler/IBMClang-CXX-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Intel-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/LCC-CXX-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/MSVC-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/NVHPC-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/NVIDIA-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/OrangeC-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/PGI-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/PathScale-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Renesas-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/SCO-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/TI-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/TIClang-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Tasking-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/Watcom-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/XL-CXX-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake \
-  /usr/share/cmake/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake \
   /usr/share/cmake/Modules/FindOpenGL.cmake \
   /usr/share/cmake/Modules/FindPackageHandleStandardArgs.cmake \
   /usr/share/cmake/Modules/FindPackageMessage.cmake \
@@ -927,19 +870,15 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
   /usr/share/cmake/Modules/GNUInstallDirs.cmake \
   /usr/share/cmake/Modules/Internal/CMakeCXXLinkerInformation.cmake \
   /usr/share/cmake/Modules/Internal/CMakeCommonLinkerInformation.cmake \
-  /usr/share/cmake/Modules/Internal/CMakeDetermineLinkerId.cmake \
-  /usr/share/cmake/Modules/Internal/CMakeInspectCXXLinker.cmake \
   /usr/share/cmake/Modules/Internal/CheckCompilerFlag.cmake \
   /usr/share/cmake/Modules/Internal/CheckFlagCommonConfig.cmake \
   /usr/share/cmake/Modules/Internal/CheckSourceCompiles.cmake \
-  /usr/share/cmake/Modules/Internal/FeatureTesting.cmake \
   /usr/share/cmake/Modules/Linker/GNU-CXX.cmake \
   /usr/share/cmake/Modules/Linker/GNU.cmake \
   /usr/share/cmake/Modules/MacroAddFileDependencies.cmake \
   /usr/share/cmake/Modules/Platform/Linker/GNU.cmake \
   /usr/share/cmake/Modules/Platform/Linker/Linux-GNU-CXX.cmake \
   /usr/share/cmake/Modules/Platform/Linker/Linux-GNU.cmake \
-  /usr/share/cmake/Modules/Platform/Linux-Determine-CXX.cmake \
   /usr/share/cmake/Modules/Platform/Linux-GNU-CXX.cmake \
   /usr/share/cmake/Modules/Platform/Linux-GNU.cmake \
   /usr/share/cmake/Modules/Platform/Linux-Initialize.cmake \
@@ -951,8 +890,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/share/cmake/Modules/Platform/Linux-GNU.cmake:
 
-/usr/share/cmake/Modules/Platform/Linux-Determine-CXX.cmake:
-
 /usr/share/cmake/Modules/Linker/GNU-CXX.cmake:
 
 /usr/share/cmake/Modules/Platform/Linker/Linux-GNU-CXX.cmake:
@@ -960,8 +897,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 /usr/share/cmake/Modules/Internal/CheckSourceCompiles.cmake:
 
 /usr/share/cmake/Modules/Internal/CheckFlagCommonConfig.cmake:
-
-/usr/share/cmake/Modules/Internal/CMakeDetermineLinkerId.cmake:
 
 /usr/share/cmake/Modules/Internal/CMakeCommonLinkerInformation.cmake:
 
@@ -973,40 +908,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/share/cmake/Modules/FindPackageHandleStandardArgs.cmake:
 
-/usr/share/cmake/Modules/Compiler/zOS-CXX-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/XLClang-CXX-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/TI-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/SCO-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/Renesas-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/OpenWatcom-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/NVIDIA-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/LCC-CXX-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/IntelLLVM-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/IBMClang-CXX-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/FujitsuClang-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/Fujitsu-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/Diab-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/CrayClang-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/IAR-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/Compaq-CXX-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/Clang-DetermineCompiler.cmake:
-
 /usr/share/cmake/Modules/Compiler/CMakeCommonCompilerMacros.cmake:
 
 /usr/share/cmake/Modules/CheckLibraryExists.cmake:
@@ -1015,25 +916,7 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/share/cmake/Modules/CheckCXXCompilerFlag.cmake:
 
-/usr/share/cmake/Modules/Compiler/IBMCPP-CXX-DetermineVersionInternal.cmake:
-
-/usr/share/cmake/Modules/Compiler/AppleClang-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/CMakeUnixFindMake.cmake:
-
-/usr/share/cmake/Modules/CMakeTestCompilerCommon.cmake:
-
 /usr/share/cmake/Modules/CMakeSystemSpecificInitialize.cmake:
-
-/usr/share/cmake/Modules/Compiler/Intel-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/CMakeSystem.cmake.in:
-
-/usr/share/cmake/Modules/CMakeParseLibraryArchitecture.cmake:
-
-/usr/share/cmake/Modules/CMakeParseImplicitLinkInfo.cmake:
-
-/usr/share/cmake/Modules/CMakeParseImplicitIncludeInfo.cmake:
 
 /usr/share/cmake/Modules/CMakeLanguageInformation.cmake:
 
@@ -1041,17 +924,7 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/share/cmake/Modules/CMakeFindDependencyMacro.cmake:
 
-/usr/share/cmake/Modules/CMakeDetermineCompilerSupport.cmake:
-
-/usr/share/cmake/Modules/CMakeDetermineCompilerABI.cmake:
-
-/usr/share/cmake/Modules/CMakeDetermineCompiler.cmake:
-
 /usr/share/cmake/Modules/CMakeCheckCompilerFlagCommonPatterns.cmake:
-
-/usr/share/cmake/Modules/CMakeCXXCompilerABI.cpp:
-
-/usr/share/cmake/Modules/Compiler/GHS-DetermineCompiler.cmake:
 
 /usr/lib/cmake/Qt6WidgetsTools/Qt6WidgetsToolsTargetsPrecheck.cmake:
 
@@ -1070,8 +943,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 /usr/lib/cmake/Qt6Widgets/Qt6WidgetsPlugins.cmake:
 
 /usr/lib/cmake/Qt6Widgets/Qt6WidgetsMacros.cmake:
-
-/usr/share/cmake/Modules/Compiler/Borland-DetermineCompiler.cmake:
 
 /usr/lib/cmake/Qt6Widgets/Qt6WidgetsDependencies.cmake:
 
@@ -1113,8 +984,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/lib/cmake/Qt6Gui/Qt6QXcbGlxIntegrationPluginTargetsPrecheck.cmake:
 
-/usr/share/cmake/Modules/Internal/CMakeInspectCXXLinker.cmake:
-
 /usr/lib/cmake/Qt6Gui/Qt6QXcbGlxIntegrationPluginTargets-relwithdebinfo.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QXcbEglIntegrationPluginTargetsPrecheck.cmake:
@@ -1138,10 +1007,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 /usr/lib/cmake/Qt6Gui/Qt6QWaylandWlShellIntegrationPluginTargets.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QWaylandWlShellIntegrationPluginTargets-relwithdebinfo.cmake:
-
-/usr/share/cmake/Modules/Compiler/OrangeC-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/Compiler/Clang-DetermineCompilerInternal.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QWaylandWlShellIntegrationPluginConfig.cmake:
 
@@ -1199,8 +1064,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/lib/cmake/Qt6Gui/Qt6QVncIntegrationPluginAdditionalTargetInfo.cmake:
 
-/usr/share/cmake/Modules/Compiler/GNU-CXX-DetermineCompiler.cmake:
-
 /usr/lib/cmake/Qt6Gui/Qt6QVkKhrDisplayIntegrationPluginTargets-relwithdebinfo.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QWaylandWlShellIntegrationPluginAdditionalTargetInfo.cmake:
@@ -1221,8 +1084,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/lib/cmake/Qt6Gui/Qt6QTuioTouchPluginAdditionalTargetInfo.cmake:
 
-/usr/share/cmake/Modules/CMakeDetermineCompilerId.cmake:
-
 /usr/lib/cmake/Qt6Gui/Qt6QTsLibPluginTargetsPrecheck.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QTsLibPluginConfig.cmake:
@@ -1230,8 +1091,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 /usr/lib/cmake/Qt6Gui/Qt6QTiffPluginTargetsPrecheck.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QTiffPluginTargets.cmake:
-
-/usr/share/cmake/Modules/Compiler/Embarcadero-DetermineCompiler.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QTiffPluginConfig.cmake:
 
@@ -1254,8 +1113,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 /usr/lib/cmake/Qt6Gui/Qt6QSvgIconPluginTargetsPrecheck.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QSvgIconPluginTargets-relwithdebinfo.cmake:
-
-/usr/share/cmake/Modules/Compiler/Watcom-DetermineCompiler.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QSvgIconPluginConfig.cmake:
 
@@ -1289,15 +1146,11 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/lib/cmake/Qt6Gui/Qt6QMinimalEglIntegrationPluginTargets-relwithdebinfo.cmake:
 
-/usr/share/cmake/Modules/Compiler/SunPro-CXX-DetermineCompiler.cmake:
-
 /usr/lib/cmake/Qt6Gui/Qt6QMinimalEglIntegrationPluginAdditionalTargetInfo.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QLinuxFbIntegrationPluginTargetsPrecheck.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QLinuxFbIntegrationPluginConfig.cmake:
-
-/usr/share/cmake/Modules/Compiler/XL-CXX-DetermineCompiler.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QLinuxFbIntegrationPluginAdditionalTargetInfo.cmake:
 
@@ -1349,8 +1202,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/lib/cmake/Qt6Gui/Qt6QGifPluginTargetsPrecheck.cmake:
 
-/usr/share/cmake/Modules/Compiler/GNU-FindBinUtils.cmake:
-
 /usr/lib/cmake/Qt6Gui/Qt6QGifPluginAdditionalTargetInfo.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QEvdevTouchScreenPluginTargetsPrecheck.cmake:
@@ -1360,8 +1211,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 /usr/lib/cmake/Qt6Gui/Qt6QPdfPluginAdditionalTargetInfo.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QEvdevTouchScreenPluginAdditionalTargetInfo.cmake:
-
-/usr/share/cmake/Modules/Compiler/PGI-DetermineCompiler.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QEvdevTabletPluginTargetsPrecheck.cmake:
 
@@ -1507,8 +1356,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/include/qt6/QtCore/qobjectdefs_impl.h:
 
-/usr/share/cmake/Modules/Compiler/Tasking-DetermineCompiler.cmake:
-
 /usr/include/c++/16.1.1/tr1/modified_bessel_func.tcc:
 
 /usr/include/asm-generic/posix_types.h:
@@ -1520,6 +1367,8 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 /usr/include/c++/16.1.1/debug/assertions.h:
 
 /usr/include/c++/16.1.1/bits/specfun.h:
+
+/home/jared/Projects/CrossStitchEditor/src/StitchCanvas.cpp:
 
 /usr/lib/cmake/Qt6/QtPublicSbomPurlHelpers.cmake:
 
@@ -1593,8 +1442,6 @@ crossstitcheditor_autogen/moc_predefs.h:
 
 /usr/include/c++/16.1.1/bits/stl_tempbuf.h:
 
-/usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/c++config.h:
-
 /usr/include/c++/16.1.1/iosfwd:
 
 /usr/lib/cmake/Qt6Gui/Qt6QWaylandWlShellIntegrationPluginTargetsPrecheck.cmake:
@@ -1663,8 +1510,6 @@ crossstitcheditor_autogen/moc_predefs.h:
 
 /usr/include/c++/16.1.1/bits/version.h:
 
-/usr/share/cmake/Modules/Compiler/Cray-DetermineCompiler.cmake:
-
 /usr/lib/cmake/Qt6WidgetsTools/Qt6WidgetsToolsDependencies.cmake:
 
 /usr/include/c++/16.1.1/bits/stl_construct.h:
@@ -1713,7 +1558,13 @@ crossstitcheditor_autogen/moc_predefs.h:
 
 /usr/include/c++/16.1.1/bits/nested_exception.h:
 
-/usr/include/bits/types/__locale_t.h:
+/usr/lib/cmake/Qt6Gui/Qt6QLibInputPluginTargets-relwithdebinfo.cmake:
+
+/usr/include/c++/16.1.1/bits/move.h:
+
+/usr/lib/cmake/Qt6Gui/Qt6QOffscreenIntegrationPluginConfig.cmake:
+
+/usr/include/c++/16.1.1/bits/cxxabi_forced.h:
 
 /usr/include/c++/16.1.1/bits/range_access.h:
 
@@ -1750,40 +1601,6 @@ crossstitcheditor_autogen/moc_predefs.h:
 /usr/include/c++/16.1.1/bits/char_traits.h:
 
 /usr/include/bits/types/struct_timeval.h:
-
-/usr/include/bits/types/error_t.h:
-
-/usr/include/qt6/QtCore/qstringalgorithms.h:
-
-/usr/include/c++/16.1.1/bits/shared_ptr_base.h:
-
-/usr/share/cmake/Modules/Compiler/ADSP-DetermineCompiler.cmake:
-
-/usr/include/c++/16.1.1/bits/refwrap.h:
-
-/usr/lib/cmake/Qt6Gui/Qt6QWaylandIntegrationPluginTargetsPrecheck.cmake:
-
-/usr/include/c++/16.1.1/bit:
-
-/usr/include/c++/16.1.1/bits/cxxabi_init_exception.h:
-
-/usr/include/c++/16.1.1/tr1/poly_laguerre.tcc:
-
-/usr/lib/cmake/Qt6DBus/Qt6DBusConfigVersion.cmake:
-
-/usr/share/cmake/Modules/Compiler/GNU-CXX.cmake:
-
-/usr/include/c++/16.1.1/tr1/hypergeometric.tcc:
-
-/usr/share/cmake/Modules/Compiler/VisualAge-CXX-DetermineCompiler.cmake:
-
-/usr/lib/cmake/Qt6Gui/Qt6QOffscreenIntegrationPluginConfig.cmake:
-
-/usr/include/c++/16.1.1/bits/cxxabi_forced.h:
-
-/usr/lib/cmake/Qt6Gui/Qt6QLibInputPluginTargets-relwithdebinfo.cmake:
-
-/usr/include/c++/16.1.1/bits/move.h:
 
 /usr/include/bits/types/cookie_io_functions_t.h:
 
@@ -1833,21 +1650,27 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 
 /usr/include/qt6/QtCore/qpair.h:
 
-/usr/include/c++/16.1.1/bits/invoke.h:
+/usr/lib/cmake/Qt6Gui/Qt6QLinuxFbIntegrationPluginTargets-relwithdebinfo.cmake:
 
-/usr/include/c++/16.1.1/memory:
+/usr/include/c++/16.1.1/bits/new_except.h:
+
+/usr/include/c++/16.1.1/bits/alloc_traits.h:
+
+/usr/include/bits/floatn.h:
 
 /usr/include/qt6/QtCore/qbasicatomic.h:
+
+/usr/include/c++/16.1.1/bits/exception_ptr.h:
+
+/usr/include/qt6/QtCore/qttypetraits.h:
+
+/usr/include/c++/16.1.1/memory:
 
 /usr/include/bits/types/struct_FILE.h:
 
 /usr/lib/cmake/Qt6Widgets/Qt6WidgetsAdditionalTargetInfo.cmake:
 
 /usr/include/c++/16.1.1/bits/stdexcept_throw.h:
-
-/usr/include/asm-generic/errno.h:
-
-/usr/include/sys/single_threaded.h:
 
 /usr/include/bits/endian.h:
 
@@ -1868,18 +1691,6 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 /usr/lib/cmake/Qt6Gui/Qt6QWaylandXdgShellIntegrationPluginTargetsPrecheck.cmake:
 
 /usr/include/bits/setjmp.h:
-
-/usr/include/c++/16.1.1/initializer_list:
-
-/usr/lib/cmake/Qt6Core/Qt6CoreConfig.cmake:
-
-/usr/include/asm/types.h:
-
-/usr/include/c++/16.1.1/cstdint:
-
-/usr/lib/cmake/Qt6Core/Qt6CoreVersionlessAliasTargets.cmake:
-
-/usr/include/asm-generic/types.h:
 
 /usr/include/bits/types/mbstate_t.h:
 
@@ -1905,31 +1716,59 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 
 /usr/include/bits/types/struct___jmp_buf_tag.h:
 
+/usr/include/asm-generic/types.h:
+
+/usr/include/bits/types/error_t.h:
+
+/usr/include/qt6/QtCore/qstringalgorithms.h:
+
+/usr/include/c++/16.1.1/bits/shared_ptr_base.h:
+
+/usr/include/c++/16.1.1/bits/refwrap.h:
+
+/usr/lib/cmake/Qt6Gui/Qt6QWaylandIntegrationPluginTargetsPrecheck.cmake:
+
+/usr/include/c++/16.1.1/bit:
+
+/usr/include/c++/16.1.1/bits/cxxabi_init_exception.h:
+
+/usr/include/c++/16.1.1/tr1/poly_laguerre.tcc:
+
+/usr/lib/cmake/Qt6DBus/Qt6DBusConfigVersion.cmake:
+
+/usr/lib/cmake/Qt6/QtPublicSbomFileHelpers.cmake:
+
+/usr/include/bits/types/struct_tm.h:
+
+/usr/include/c++/16.1.1/bits/hash_bytes.h:
+
 /usr/include/c++/16.1.1/bits/new_allocator.h:
 
 /usr/share/cmake/Modules/CMakeGenericSystem.cmake:
 
 /usr/include/ctype.h:
 
-/usr/include/asm/bitsperlong.h:
+/usr/include/bits/uio_lim.h:
 
-/usr/lib/cmake/Qt6Gui/Qt6QLinuxFbIntegrationPluginTargets-relwithdebinfo.cmake:
+/usr/include/c++/16.1.1/initializer_list:
 
-/usr/include/c++/16.1.1/bits/new_except.h:
+/usr/lib/cmake/Qt6Core/Qt6CoreConfig.cmake:
 
-/usr/include/c++/16.1.1/bits/alloc_traits.h:
+/usr/include/asm/types.h:
 
-/usr/include/bits/floatn.h:
+/usr/include/c++/16.1.1/cstdint:
 
-/usr/include/c++/16.1.1/bits/exception_ptr.h:
+/usr/lib/cmake/Qt6Core/Qt6CoreVersionlessAliasTargets.cmake:
 
-/usr/include/qt6/QtCore/qttypetraits.h:
+/usr/include/sys/single_threaded.h:
 
-/usr/lib/cmake/Qt6Gui/Qt6QTsLibPluginTargets-relwithdebinfo.cmake:
+/usr/include/asm-generic/errno.h:
 
-/usr/lib/cmake/Qt6Gui/Qt6QMngPluginConfig.cmake:
+/usr/include/c++/16.1.1/bits/invoke.h:
 
-/usr/include/bits/select.h:
+/usr/share/cmake/Modules/Compiler/GNU-CXX.cmake:
+
+/usr/include/c++/16.1.1/tr1/hypergeometric.tcc:
 
 /usr/lib/cmake/Qt6Gui/Qt6QEglFSX11IntegrationPluginAdditionalTargetInfo.cmake:
 
@@ -1939,13 +1778,11 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 
 /usr/include/qt6/QtCore/qhash.h:
 
-/usr/share/cmake/Modules/CMakeDetermineCXXCompiler.cmake:
+/usr/lib/cmake/Qt6Gui/Qt6QTsLibPluginTargets-relwithdebinfo.cmake:
 
-/usr/include/c++/16.1.1/bits/allocated_ptr.h:
+/usr/lib/cmake/Qt6Gui/Qt6QMngPluginConfig.cmake:
 
-/usr/lib/cmake/Qt6Gui/Qt6QEvdevKeyboardPluginAdditionalTargetInfo.cmake:
-
-/usr/include/qt6/QtCore/qbytearrayalgorithms.h:
+/usr/include/bits/select.h:
 
 /usr/include/bits/atomic_wide_counter.h:
 
@@ -1953,15 +1790,41 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 
 /usr/lib/cmake/Qt6/QtPublicSbomBuildToolHelpers.cmake:
 
-/usr/share/cmake/Modules/Compiler/TIClang-DetermineCompiler.cmake:
+/usr/include/c++/16.1.1/bits/allocated_ptr.h:
 
-/usr/include/bits/uio_lim.h:
+/usr/lib/cmake/Qt6Gui/Qt6QEvdevKeyboardPluginAdditionalTargetInfo.cmake:
+
+/usr/include/qt6/QtCore/qbytearrayalgorithms.h:
+
+/usr/lib/cmake/Qt6Widgets/Qt6WidgetsTargetsPrecheck.cmake:
+
+/usr/lib/cmake/Qt6Gui/Qt6QWaylandIntegrationPluginConfig.cmake:
+
+/usr/include/qt6/QtGui/qtransform.h:
+
+/usr/lib/cmake/Qt6Gui/Qt6ShmServerBufferPluginConfig.cmake:
+
+/usr/include/c++/16.1.1/pstl/execution_defs.h:
+
+/usr/lib/cmake/Qt6DBus/Qt6DBusMacros.cmake:
+
+/usr/include/bits/time64.h:
 
 /usr/include/asm/posix_types_64.h:
 
 /usr/lib/cmake/Qt6Gui/Qt6QTiffPluginAdditionalTargetInfo.cmake:
 
 /usr/lib/cmake/Qt6/QtPublicFinalizerHelpers.cmake:
+
+/usr/include/sys/select.h:
+
+/usr/lib/cmake/Qt6WidgetsTools/Qt6WidgetsToolsConfig.cmake:
+
+/usr/include/c++/16.1.1/concepts:
+
+/usr/include/bits/byteswap.h:
+
+/usr/include/asm/bitsperlong.h:
 
 /usr/lib/cmake/Qt6Gui/Qt6QSvgIconPluginTargets.cmake:
 
@@ -1996,10 +1859,6 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 /usr/include/c++/16.1.1/bits/stdexcept_throwfwd.h:
 
 /usr/include/bits/local_lim.h:
-
-/usr/share/cmake/Modules/Compiler/PathScale-DetermineCompiler.cmake:
-
-/usr/share/cmake/Modules/CMakeCXXCompiler.cmake.in:
 
 /usr/lib/cmake/Qt6Gui/Qt6QEglFSEmulatorIntegrationPluginTargets-relwithdebinfo.cmake:
 
@@ -2045,6 +1904,10 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 
 /usr/include/c++/16.1.1/bits/requires_hosted.h:
 
+/usr/include/c++/16.1.1/cstring:
+
+/usr/include/c++/16.1.1/bits/align.h:
+
 /usr/include/c++/16.1.1/bits/streambuf_iterator.h:
 
 /usr/include/bits/types/struct_timespec.h:
@@ -2052,32 +1915,6 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 /usr/include/qt6/QtCore/qiterable.h:
 
 /usr/include/qt6/QtCore/qbytearray.h:
-
-/usr/lib/cmake/Qt6Widgets/Qt6WidgetsTargetsPrecheck.cmake:
-
-/usr/lib/cmake/Qt6Gui/Qt6QWaylandIntegrationPluginConfig.cmake:
-
-/usr/include/qt6/QtGui/qtransform.h:
-
-/usr/lib/cmake/Qt6Gui/Qt6ShmServerBufferPluginConfig.cmake:
-
-/usr/include/c++/16.1.1/pstl/execution_defs.h:
-
-/usr/lib/cmake/Qt6DBus/Qt6DBusMacros.cmake:
-
-/usr/include/bits/time64.h:
-
-/usr/include/c++/16.1.1/bits/align.h:
-
-/usr/include/c++/16.1.1/cstring:
-
-/usr/include/sys/select.h:
-
-/usr/lib/cmake/Qt6WidgetsTools/Qt6WidgetsToolsConfig.cmake:
-
-/usr/include/c++/16.1.1/concepts:
-
-/usr/include/bits/byteswap.h:
 
 /usr/lib/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginTargetsPrecheck.cmake:
 
@@ -2094,6 +1931,8 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 /usr/include/c++/16.1.1/bits/stl_multiset.h:
 
 /usr/include/bits/endianness.h:
+
+/usr/include/bits/types/__locale_t.h:
 
 /usr/include/c++/16.1.1/ext/concurrence.h:
 
@@ -2132,8 +1971,6 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 /usr/include/qt6/QtCore/qrefcount.h:
 
 /usr/lib/cmake/Qt6CoreTools/Qt6CoreToolsConfig.cmake:
-
-/usr/share/cmake/Modules/CMakeTestCXXCompiler.cmake:
 
 /usr/include/bits/types/timer_t.h:
 
@@ -2176,8 +2013,6 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 /usr/include/c++/16.1.1/backward/binders.h:
 
 /usr/include/c++/16.1.1/bits/allocator.h:
-
-/usr/share/cmake/Modules/Compiler/HP-CXX-DetermineCompiler.cmake:
 
 /usr/include/c++/16.1.1/bits/algorithmfwd.h:
 
@@ -2231,13 +2066,7 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 
 /usr/include/qt6/QtCore/qgenericatomic.h:
 
-/usr/include/bits/types/struct_tm.h:
-
-/usr/include/c++/16.1.1/bits/hash_bytes.h:
-
 /usr/include/c++/16.1.1/bits/hashtable_policy.h:
-
-/usr/share/cmake/Modules/Internal/FeatureTesting.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QXdgDesktopPortalThemePluginTargets-relwithdebinfo.cmake:
 
@@ -2255,11 +2084,11 @@ CMakeFiles/4.3.3/CMakeSystem.cmake:
 
 /usr/include/c++/16.1.1/bits/list.tcc:
 
-/usr/include/bits/types/__fpos_t.h:
-
 /usr/lib/cmake/Qt6Gui/Qt6QEvdevMousePluginTargets.cmake:
 
 CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
+
+/usr/include/bits/types/__fpos_t.h:
 
 /usr/include/bits/types/clock_t.h:
 
@@ -2279,6 +2108,8 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/include/c++/16.1.1/bits/memory_resource.h:
 
+/usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/c++config.h:
+
 /usr/lib/cmake/Qt6Gui/Qt6QJp2PluginTargetsPrecheck.cmake:
 
 /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/cpu_defines.h:
@@ -2286,8 +2117,6 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 /usr/include/qt6/QtCore/qdatastream.h:
 
 /usr/lib/cmake/Qt6/QtPublicSbomGenerationHelpers.cmake:
-
-/usr/share/cmake/Modules/Compiler/MSVC-DetermineCompiler.cmake:
 
 /usr/include/qt6/QtCore/qtextstream.h:
 
@@ -2330,8 +2159,6 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 /usr/include/c++/16.1.1/optional:
 
 /usr/include/linux/limits.h:
-
-/usr/share/cmake/Modules/Compiler/NVHPC-DetermineCompiler.cmake:
 
 /usr/include/linux/sched/types.h:
 
@@ -2397,15 +2224,11 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/include/qt6/QtCore/qchar.h:
 
-/usr/share/cmake/Modules/CMakeCompilerIdDetection.cmake:
-
 /usr/include/qt6/QtCore/qcomparehelpers.h:
 
 /usr/include/qt6/QtCore/qcontainerfwd.h:
 
 /usr/include/qt6/QtCore/qcontainerinfo.h:
-
-/usr/share/cmake/Modules/CMakeFindBinUtils.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QTiffPluginTargets-relwithdebinfo.cmake:
 
@@ -2447,8 +2270,6 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/lib/cmake/Qt6/QtPublicSbomDepHelpers.cmake:
 
-/usr/lib/cmake/Qt6/QtPublicSbomFileHelpers.cmake:
-
 /usr/lib/cmake/Qt6Gui/Qt6QVncIntegrationPluginTargets-relwithdebinfo.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QJp2PluginTargets.cmake:
@@ -2483,8 +2304,6 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/include/qt6/QtCore/qmetatype.h:
 
-/usr/share/cmake/Modules/CMakeDetermineSystem.cmake:
-
 /usr/include/qt6/QtCore/qnamespace.h:
 
 /usr/lib/cmake/Qt6Gui/Qt6QIbusPlatformInputContextPluginTargets.cmake:
@@ -2499,9 +2318,9 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/lib/cmake/Qt6Gui/Qt6QWaylandEglClientBufferPluginTargets-relwithdebinfo.cmake:
 
-/usr/include/limits.h:
-
 /usr/include/qt6/QtCore/qglobalstatic.h:
+
+/usr/include/limits.h:
 
 /usr/include/qt6/QtCore/qobjectdefs.h:
 
@@ -2514,6 +2333,8 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 /usr/include/c++/16.1.1/functional:
 
 /usr/include/qt6/QtCore/qsize.h:
+
+/home/jared/Projects/CrossStitchEditor/src/StitchCanvas.h:
 
 /usr/include/qt6/QtCore/qtnoop.h:
 
@@ -2607,8 +2428,6 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/include/qt6/QtCore/qtversion.h:
 
-/usr/share/cmake/Modules/Compiler/ARMCC-DetermineCompiler.cmake:
-
 /usr/include/qt6/QtCore/qtconfiginclude.h:
 
 /usr/include/qt6/QtCore/qtypes.h:
@@ -2620,6 +2439,12 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 /usr/include/qt6/QtCore/qvarlengtharray.h:
 
 /usr/include/qt6/QtCore/qyieldcpu.h:
+
+/usr/lib/cmake/Qt6WidgetsTools/Qt6WidgetsToolsTargets-relwithdebinfo.cmake:
+
+/usr/lib/cmake/Qt6DBusTools/Qt6DBusToolsVersionlessTargets.cmake:
+
+/usr/include/qt6/QtGui/qaction.h:
 
 /usr/include/qt6/QtGui/qbitmap.h:
 
@@ -2741,8 +2566,6 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/lib/cmake/Qt6/QtPublicCMakeVersionHelpers.cmake:
 
-/usr/share/cmake/Modules/Compiler/ARMClang-DetermineCompiler.cmake:
-
 /usr/include/c++/16.1.1/bits/stl_raw_storage_iter.h:
 
 /usr/lib/cmake/Qt6/QtPublicGitHelpers.cmake:
@@ -2761,9 +2584,9 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/lib/cmake/Qt6/QtPublicSbomDocumentNamespaceHelpers.cmake:
 
-/usr/include/qt6/QtGui/qfontinfo.h:
-
 /usr/include/c++/16.1.1/string:
+
+/usr/include/qt6/QtGui/qfontinfo.h:
 
 /usr/lib/cmake/Qt6Core/Qt6CoreConfigVersionImpl.cmake:
 
@@ -2828,9 +2651,3 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 /usr/lib/cmake/Qt6DBusTools/Qt6DBusToolsConfigVersionImpl.cmake:
 
 /usr/lib/cmake/Qt6DBusTools/Qt6DBusToolsDependencies.cmake:
-
-/usr/lib/cmake/Qt6WidgetsTools/Qt6WidgetsToolsTargets-relwithdebinfo.cmake:
-
-/usr/include/qt6/QtGui/qaction.h:
-
-/usr/lib/cmake/Qt6DBusTools/Qt6DBusToolsVersionlessTargets.cmake:

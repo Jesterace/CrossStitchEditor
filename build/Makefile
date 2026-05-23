@@ -203,6 +203,30 @@ src/MainWindow.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor.dir/build.make CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.s
 .PHONY : src/MainWindow.cpp.s
 
+src/StitchCanvas.o: src/StitchCanvas.cpp.o
+.PHONY : src/StitchCanvas.o
+
+# target to build an object file
+src/StitchCanvas.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor.dir/build.make CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o
+.PHONY : src/StitchCanvas.cpp.o
+
+src/StitchCanvas.i: src/StitchCanvas.cpp.i
+.PHONY : src/StitchCanvas.i
+
+# target to preprocess a source file
+src/StitchCanvas.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor.dir/build.make CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.i
+.PHONY : src/StitchCanvas.cpp.i
+
+src/StitchCanvas.s: src/StitchCanvas.cpp.s
+.PHONY : src/StitchCanvas.s
+
+# target to generate assembly for a file
+src/StitchCanvas.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/crossstitcheditor.dir/build.make CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.s
+.PHONY : src/StitchCanvas.cpp.s
+
 src/main.o: src/main.cpp.o
 .PHONY : src/main.o
 
@@ -244,6 +268,9 @@ help:
 	@echo "... src/MainWindow.o"
 	@echo "... src/MainWindow.i"
 	@echo "... src/MainWindow.s"
+	@echo "... src/StitchCanvas.o"
+	@echo "... src/StitchCanvas.i"
+	@echo "... src/StitchCanvas.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"

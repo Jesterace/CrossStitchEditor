@@ -10,6 +10,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/home/jared/Projects/CrossStitchEditor/build/crossstitcheditor_autogen/mocs_compilation.cpp" "CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.o" "gcc" "CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.o.d"
   "/home/jared/Projects/CrossStitchEditor/src/MainWindow.cpp" "CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o" "gcc" "CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o.d"
+  "/home/jared/Projects/CrossStitchEditor/src/StitchCanvas.cpp" "CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o" "gcc" "CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o.d"
   "/home/jared/Projects/CrossStitchEditor/src/main.cpp" "CMakeFiles/crossstitcheditor.dir/src/main.cpp.o" "gcc" "CMakeFiles/crossstitcheditor.dir/src/main.cpp.o.d"
   "" "crossstitcheditor" "gcc" "CMakeFiles/crossstitcheditor.dir/link.d"
   )

@@ -451,4 +451,6 @@
  mdp:/usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/stdbool.h
  mdp:/usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/stddef.h
 /home/jared/Projects/CrossStitchEditor/src/MainWindow.cpp
+/home/jared/Projects/CrossStitchEditor/src/StitchCanvas.h
 /home/jared/Projects/CrossStitchEditor/src/main.cpp
+/home/jared/Projects/CrossStitchEditor/src/StitchCanvas.cpp

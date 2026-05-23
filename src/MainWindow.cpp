@@ -1,7 +1,8 @@
 #include "MainWindow.h"
+#include "StitchCanvas.h"
 
-#include <QFrame>
 #include <QLabel>
+#include <QScrollArea>
 #include <QStatusBar>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -14,34 +15,27 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::setupUi()
 {
-    setWindowTitle("CrossStitchEditor v0.1.00");
+    setWindowTitle("CrossStitchEditor v0.2.00");
     resize(1000, 700);
 
     auto *central = new QWidget(this);
     auto *layout = new QVBoxLayout(central);
-    layout->setContentsMargins(40, 40, 40, 40);
-
-    auto *panel = new QFrame(central);
-    panel->setFrameShape(QFrame::StyledPanel);
-    panel->setStyleSheet(
-        "QFrame { background: #2b2b2b; border: 2px solid #666; border-radius: 8px; }"
-        "QLabel { color: white; font-size: 24px; }"
-    );
-
-    auto *panelLayout = new QVBoxLayout(panel);
 
     auto *label = new QLabel(
-        "CrossStitchEditor v0.1.00\n\n"
-        "First build is alive.\n\n"
-        "Next: create the stitch grid canvas.",
-        panel
+        "CrossStitchEditor v0.2.00 — Stitch Grid Canvas\n"
+        "Left-click: place stitch    Right-click: erase",
+        central
     );
 
-    label->setAlignment(Qt::AlignCenter);
-    panelLayout->addWidget(label);
+    auto *canvas = new StitchCanvas(central);
 
-    layout->addWidget(panel);
+    auto *scrollArea = new QScrollArea(central);
+    scrollArea->setWidget(canvas);
+    scrollArea->setWidgetResizable(false);
+
+    layout->addWidget(label);
+    layout->addWidget(scrollArea, 1);
+
     setCentralWidget(central);
-
     statusBar()->showMessage("Ready");
 }

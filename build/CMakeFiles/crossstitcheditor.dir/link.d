@@ -5,6 +5,7 @@ crossstitcheditor: \
   CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.o \
   CMakeFiles/crossstitcheditor.dir/src/main.cpp.o \
   CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o \
+  CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o \
   /usr/lib/libQt6Widgets.so.6.11.1 \
   /usr/lib/libQt6Gui.so.6.11.1 \
   /usr/lib/libGLX.so \
@@ -96,6 +97,8 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 CMakeFiles/crossstitcheditor.dir/src/main.cpp.o:
 
 CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o:
+
+CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/lib/libQt6Widgets.so.6.11.1:
 
