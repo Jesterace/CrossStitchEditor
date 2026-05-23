@@ -1,53 +1,140 @@
 #include "MainWindow.h"
 #include "StitchCanvas.h"
 
+#include <QAbstractItemView>
 #include <QAction>
-#include <QActionGroup>
+#include <QButtonGroup>
 #include <QColor>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFile>
 #include <QFileDialog>
+#include <QFont>
 #include <QFormLayout>
+#include <QFrame>
+#include <QGridLayout>
+#include <QGroupBox>
 #include <QHash>
 #include <QHBoxLayout>
+#include <QHeaderView>
+#include <QIcon>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSize>
 #include <QSpinBox>
 #include <QStatusBar>
-#include <QToolBar>
+#include <QTableWidget>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
 
 namespace {
 constexpr int DefaultPatternSize = 32;
 constexpr int MaxPatternSize = 300;
-constexpr const char *AppTitle = "CrossStitchEditor v0.7.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.8.00";
 
 struct PaletteEntry {
+    const char *code;
     const char *name;
     const char *hex;
     const char *symbol;
 };
 
 constexpr PaletteEntry PaletteEntries[] = {
-    {"Blue", "#3b82f6", "●"},
-    {"Red", "#ef4444", "■"},
-    {"Green", "#22c55e", "▲"},
-    {"Yellow", "#eab308", "★"},
-    {"Purple", "#a855f7", "♣"},
-    {"Black", "#111827", "◆"},
-    {"White", "#ffffff", "○"}
+    {"995", "Electric Blue", "#2696B6", "●"},
+    {"666", "Bright Red", "#E31D42", "■"},
+    {"699", "Green", "#056517", "▲"},
+    {"973", "Bright Canary", "#FFC515", "★"},
+    {"550", "Violet", "#5C184E", "♣"},
+    {"310", "Black", "#000000", "◆"},
+    {"B5200", "Snow White", "#FFFFFF", "○"}
+};
+constexpr int PaletteEntryCount = sizeof(PaletteEntries) / sizeof(PaletteEntries[0]);
+
+struct ColorSymbolAlias {
+    const char *hex;
+    const char *symbol;
+};
+
+constexpr ColorSymbolAlias LegacyColorSymbolAliases[] = {
+    {"#3b82f6", "●"},
+    {"#ef4444", "■"},
+    {"#22c55e", "▲"},
+    {"#eab308", "★"},
+    {"#a855f7", "♣"},
+    {"#111827", "◆"}
 };
 
 QString chartTextColor(const QColor &color)
 {
     const int brightness = (color.red() * 299 + color.green() * 587 + color.blue() * 114) / 1000;
     return brightness > 130 ? "#111827" : "#ffffff";
+}
+
+QString dmcColorText(const PaletteEntry &entry)
+{
+    return QString("DMC %1 %2").arg(entry.code, entry.name);
+}
+
+QString dmcCodeText(const PaletteEntry &entry)
+{
+    return QString("DMC %1").arg(entry.code);
+}
+
+QString paletteSwatchStyle(const PaletteEntry &entry, bool selected)
+{
+    const QColor color(entry.hex);
+    const int borderWidth = selected ? 3 : 1;
+    const QString borderColor = selected ? "#2563eb" : "#6b7280";
+
+    return QString(
+        "QPushButton {"
+        " background-color: %1;"
+        " color: %2;"
+        " border: %3px solid %4;"
+        " border-radius: 4px;"
+        " padding: 0px;"
+        " font-size: 17px;"
+        " font-weight: 700;"
+        "}"
+        "QPushButton:hover { border-color: #1d4ed8; }"
+    ).arg(entry.hex, chartTextColor(color), QString::number(borderWidth), borderColor);
+}
+
+QString selectedPreviewStyle(const PaletteEntry &entry)
+{
+    const QColor color(entry.hex);
+
+    return QString(
+        "QLabel {"
+        " background-color: %1;"
+        " color: %2;"
+        " border: 1px solid #4b5563;"
+        " border-radius: 4px;"
+        " font-size: 18px;"
+        " font-weight: 700;"
+        "}"
+    ).arg(entry.hex, chartTextColor(color));
+}
+
+QString legendSwatchStyle(const PaletteEntry &entry)
+{
+    return QString(
+        "QLabel { background-color: %1; border: 1px solid #6b7280; border-radius: 2px; }"
+    ).arg(entry.hex);
+}
+
+void addColorSymbol(QHash<QString, QString> &colorSymbols, const char *hex, const char *symbol)
+{
+    if (QString(symbol).isEmpty()) {
+        return;
+    }
+
+    colorSymbols.insert(QColor(hex).name(QColor::HexRgb).toLower(), symbol);
 }
 }
 
@@ -60,131 +147,297 @@ MainWindow::MainWindow(QWidget *parent)
 void MainWindow::setupUi()
 {
     setWindowTitle(AppTitle);
-    resize(1000, 700);
+    resize(1180, 760);
 
     setupMenus();
 
     auto *central = new QWidget(this);
-    auto *layout = new QVBoxLayout(central);
-
-    auto *label = new QLabel(AppTitle, central);
+    auto *layout = new QHBoxLayout(central);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
 
     m_canvas = new StitchCanvas(central);
 
     QHash<QString, QString> colorSymbols;
     for (const auto &entry : PaletteEntries) {
-        if (QString(entry.symbol).isEmpty()) {
-            continue;
-        }
-
-        colorSymbols.insert(QColor(entry.hex).name(QColor::HexRgb).toLower(), entry.symbol);
+        addColorSymbol(colorSymbols, entry.hex, entry.symbol);
+    }
+    for (const auto &alias : LegacyColorSymbolAliases) {
+        addColorSymbol(colorSymbols, alias.hex, alias.symbol);
     }
     m_canvas->setColorSymbols(colorSymbols);
 
-    auto *toolBar = addToolBar("Tools");
-    toolBar->setMovable(false);
+    auto *toolPanel = new QWidget(central);
+    toolPanel->setObjectName("ToolPanel");
+    toolPanel->setFixedWidth(72);
+    toolPanel->setStyleSheet(
+        "QWidget#ToolPanel { background: #f8fafc; border-right: 1px solid #d1d5db; }"
+        "QLabel { color: #374151; font-weight: 700; }"
+        "QToolButton {"
+        " background: #ffffff;"
+        " border: 2px solid #cbd5e1;"
+        " border-radius: 5px;"
+        " color: #111827;"
+        " padding: 0px;"
+        "}"
+        "QToolButton:checked {"
+        " background: #eff6ff;"
+        " border: 3px solid #2563eb;"
+        " color: #111827;"
+        " font-weight: 700;"
+        "}"
+        "QToolButton:hover { border-color: #2563eb; }"
+    );
 
-    auto *toolGroup = new QActionGroup(toolBar);
+    auto *toolLayout = new QVBoxLayout(toolPanel);
+    toolLayout->setContentsMargins(10, 12, 10, 12);
+    toolLayout->setSpacing(8);
+
+    auto *toolTitle = new QLabel("Tools", toolPanel);
+    toolTitle->setAlignment(Qt::AlignCenter);
+    toolLayout->addWidget(toolTitle);
+
+    auto *toolGroup = new QButtonGroup(toolPanel);
     toolGroup->setExclusive(true);
 
     struct ToolAction {
         const char *name;
+        const char *iconPath;
         StitchCanvas::Tool tool;
     };
 
     const ToolAction tools[] = {
-        {"Pencil", StitchCanvas::Tool::Pencil},
-        {"Eraser", StitchCanvas::Tool::Eraser},
-        {"Fill", StitchCanvas::Tool::Fill}
+        {"Pencil", ":/resources/icons/pencil.svg", StitchCanvas::Tool::Pencil},
+        {"Eraser", ":/resources/icons/eraser.svg", StitchCanvas::Tool::Eraser},
+        {"Fill", ":/resources/icons/fill.svg", StitchCanvas::Tool::Fill}
     };
 
     for (const auto &entry : tools) {
-        auto *action = toolBar->addAction(entry.name);
-        action->setCheckable(true);
-        action->setActionGroup(toolGroup);
+        auto *button = new QToolButton(toolPanel);
+        button->setIcon(QIcon(entry.iconPath));
+        button->setIconSize(QSize(28, 28));
+        button->setCheckable(true);
+        button->setToolTip(entry.name);
+        button->setAccessibleName(entry.name);
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        button->setFixedSize(46, 46);
+        toolGroup->addButton(button);
 
         if (entry.tool == StitchCanvas::Tool::Pencil) {
-            action->setChecked(true);
+            button->setChecked(true);
         }
 
-        connect(action, &QAction::triggered, this, [this, entry]() {
+        connect(button, &QToolButton::clicked, this, [this, entry]() {
             m_canvas->setCurrentTool(entry.tool);
-            statusBar()->showMessage(QString("Selected tool: %1").arg(entry.name));
-        });
-    }
-
-    auto *paletteLayout = new QHBoxLayout();
-    for (const auto &entry : PaletteEntries) {
-        const QString buttonText = QString(entry.symbol).isEmpty()
-            ? QString(entry.name)
-            : QString("%1 %2").arg(entry.symbol, entry.name);
-
-        auto *button = new QPushButton(buttonText, central);
-        button->setMinimumHeight(34);
-        button->setStyleSheet(QString(
-            "QPushButton { background-color: %1; color: %2; border: 1px solid #555; padding: 6px; font-weight: 600; }"
-        ).arg(entry.hex, chartTextColor(QColor(entry.hex))));
-
-        QColor color(entry.hex);
-
-        QObject::connect(button, &QPushButton::clicked, this, [this, color, entry]() {
-            m_canvas->setCurrentColor(color);
-            statusBar()->showMessage(QString("Selected color: %1").arg(entry.name));
+            m_selectedToolName = entry.name;
+            updateSelectionStatus();
         });
 
-        paletteLayout->addWidget(button);
+        toolLayout->addWidget(button, 0, Qt::AlignHCenter);
     }
 
-    paletteLayout->addStretch();
+    toolLayout->addStretch();
 
     auto *scrollArea = new QScrollArea(central);
     scrollArea->setWidget(m_canvas);
     scrollArea->setWidgetResizable(false);
+    scrollArea->setAlignment(Qt::AlignCenter);
 
-    auto *contentLayout = new QHBoxLayout();
-    contentLayout->addWidget(scrollArea, 1);
+    auto *rightPanel = new QWidget(central);
+    rightPanel->setObjectName("RightPanel");
+    rightPanel->setMinimumWidth(300);
+    rightPanel->setMaximumWidth(360);
+    rightPanel->setStyleSheet(
+        "QWidget#RightPanel { background: #f8fafc; border-left: 1px solid #d1d5db; }"
+        "QGroupBox {"
+        " border: 1px solid #d1d5db;"
+        " border-radius: 6px;"
+        " margin-top: 12px;"
+        " background: #ffffff;"
+        "}"
+        "QGroupBox::title { color: #111827; font-weight: 700; subcontrol-origin: margin; left: 8px; padding: 0 4px; }"
+    );
 
-    auto *legendLayout = new QVBoxLayout();
-    legendLayout->setSpacing(6);
-    auto *legendTitle = new QLabel("Legend", central);
-    legendTitle->setStyleSheet("font-weight: bold;");
-    legendLayout->addWidget(legendTitle);
+    auto *rightLayout = new QVBoxLayout(rightPanel);
+    rightLayout->setContentsMargins(12, 10, 12, 12);
+    rightLayout->setSpacing(10);
 
-    for (const auto &entry : PaletteEntries) {
-        auto *row = new QHBoxLayout();
-        row->setSpacing(8);
+    auto *projectColorsGroup = new QGroupBox("Project Colors", rightPanel);
+    auto *projectColorsLayout = new QVBoxLayout(projectColorsGroup);
+    projectColorsLayout->setContentsMargins(10, 12, 10, 10);
+    projectColorsLayout->setSpacing(6);
 
-        auto *swatch = new QLabel(central);
-        swatch->setFixedSize(24, 18);
-        swatch->setStyleSheet(QString("background-color: %1; border: 1px solid #555;").arg(entry.hex));
+    auto *swatchScrollArea = new QScrollArea(projectColorsGroup);
+    swatchScrollArea->setFrameShape(QFrame::NoFrame);
+    swatchScrollArea->setWidgetResizable(true);
+    swatchScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    swatchScrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    swatchScrollArea->setMinimumHeight(82);
+    swatchScrollArea->setMaximumHeight(138);
 
-        auto *symbol = new QLabel(entry.symbol, central);
-        symbol->setFixedSize(24, 20);
-        symbol->setAlignment(Qt::AlignCenter);
-        symbol->setStyleSheet(
-            "background-color: #f9fafb; border: 1px solid #9ca3af; color: #111827; "
-            "font-size: 15px; font-weight: 700;"
-        );
+    auto *swatchContainer = new QWidget(swatchScrollArea);
+    auto *swatchGrid = new QGridLayout(swatchContainer);
+    swatchGrid->setContentsMargins(0, 0, 0, 0);
+    swatchGrid->setSpacing(6);
 
-        auto *name = new QLabel(entry.name, central);
-        name->setMinimumWidth(72);
+    constexpr int SwatchColumns = 5;
+    for (int index = 0; index < PaletteEntryCount; ++index) {
+        const PaletteEntry &entry = PaletteEntries[index];
+        auto *button = new QPushButton(entry.symbol, swatchContainer);
+        button->setFixedSize(34, 34);
+        button->setToolTip(QString("%1 - %2").arg(dmcCodeText(entry), entry.name));
+        button->setStyleSheet(paletteSwatchStyle(entry, index == m_selectedPaletteIndex));
 
-        row->addWidget(swatch);
-        row->addWidget(symbol);
-        row->addWidget(name);
-        row->addStretch();
-        legendLayout->addLayout(row);
+        connect(button, &QPushButton::clicked, this, [this, index]() {
+            selectPaletteEntry(index);
+        });
+
+        m_colorSwatches.append(button);
+        swatchGrid->addWidget(button, index / SwatchColumns, index % SwatchColumns);
     }
 
-    legendLayout->addStretch();
-    contentLayout->addLayout(legendLayout);
+    swatchGrid->setColumnStretch(SwatchColumns, 1);
+    swatchScrollArea->setWidget(swatchContainer);
+    projectColorsLayout->addWidget(swatchScrollArea);
+    rightLayout->addWidget(projectColorsGroup);
 
-    layout->addWidget(label);
-    layout->addLayout(paletteLayout);
-    layout->addLayout(contentLayout, 1);
+    auto *selectedColorGroup = new QGroupBox("Selected Color", rightPanel);
+    auto *selectedColorLayout = new QGridLayout(selectedColorGroup);
+    selectedColorLayout->setContentsMargins(10, 12, 10, 10);
+    selectedColorLayout->setHorizontalSpacing(8);
+    selectedColorLayout->setVerticalSpacing(6);
 
+    m_selectedPreview = new QLabel(selectedColorGroup);
+    m_selectedPreview->setFixedSize(38, 38);
+    m_selectedPreview->setAlignment(Qt::AlignCenter);
+
+    auto *codeLabel = new QLabel("Code", selectedColorGroup);
+    auto *nameLabel = new QLabel("Name", selectedColorGroup);
+    auto *symbolLabel = new QLabel("Symbol", selectedColorGroup);
+    codeLabel->setStyleSheet("color: #4b5563;");
+    nameLabel->setStyleSheet("color: #4b5563;");
+    symbolLabel->setStyleSheet("color: #4b5563;");
+
+    m_selectedCodeValue = new QLabel(selectedColorGroup);
+    m_selectedNameValue = new QLabel(selectedColorGroup);
+    m_selectedSymbolValue = new QLabel(selectedColorGroup);
+
+    QFont selectedValueFont = m_selectedCodeValue->font();
+    selectedValueFont.setBold(true);
+    m_selectedCodeValue->setFont(selectedValueFont);
+    m_selectedNameValue->setFont(selectedValueFont);
+    m_selectedSymbolValue->setFont(selectedValueFont);
+
+    selectedColorLayout->addWidget(m_selectedPreview, 0, 0, 3, 1, Qt::AlignTop);
+    selectedColorLayout->addWidget(codeLabel, 0, 1);
+    selectedColorLayout->addWidget(m_selectedCodeValue, 0, 2);
+    selectedColorLayout->addWidget(nameLabel, 1, 1);
+    selectedColorLayout->addWidget(m_selectedNameValue, 1, 2);
+    selectedColorLayout->addWidget(symbolLabel, 2, 1);
+    selectedColorLayout->addWidget(m_selectedSymbolValue, 2, 2);
+    selectedColorLayout->setColumnStretch(2, 1);
+    rightLayout->addWidget(selectedColorGroup);
+
+    auto *legendGroup = new QGroupBox("Legend", rightPanel);
+    auto *legendLayout = new QVBoxLayout(legendGroup);
+    legendLayout->setContentsMargins(10, 12, 10, 10);
+
+    auto *legendTable = new QTableWidget(PaletteEntryCount, 4, legendGroup);
+    legendTable->setHorizontalHeaderLabels({"Symbol", "Swatch", "DMC", "Color Name"});
+    legendTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    legendTable->setSelectionMode(QAbstractItemView::NoSelection);
+    legendTable->setFocusPolicy(Qt::NoFocus);
+    legendTable->setAlternatingRowColors(true);
+    legendTable->setShowGrid(false);
+    legendTable->verticalHeader()->hide();
+    legendTable->horizontalHeader()->setStretchLastSection(true);
+    legendTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    legendTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    legendTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    legendTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+
+    for (int row = 0; row < PaletteEntryCount; ++row) {
+        const PaletteEntry &entry = PaletteEntries[row];
+
+        auto *symbolItem = new QTableWidgetItem(entry.symbol);
+        symbolItem->setTextAlignment(Qt::AlignCenter);
+        QFont symbolFont = symbolItem->font();
+        symbolFont.setBold(true);
+        symbolItem->setFont(symbolFont);
+        legendTable->setItem(row, 0, symbolItem);
+
+        auto *swatchCell = new QWidget(legendTable);
+        auto *swatchCellLayout = new QHBoxLayout(swatchCell);
+        swatchCellLayout->setContentsMargins(0, 0, 0, 0);
+        auto *swatch = new QLabel(swatchCell);
+        swatch->setFixedSize(22, 18);
+        swatch->setStyleSheet(legendSwatchStyle(entry));
+        swatchCellLayout->addWidget(swatch, 0, Qt::AlignCenter);
+        legendTable->setCellWidget(row, 1, swatchCell);
+
+        auto *codeItem = new QTableWidgetItem(dmcCodeText(entry));
+        legendTable->setItem(row, 2, codeItem);
+
+        auto *nameItem = new QTableWidgetItem(entry.name);
+        legendTable->setItem(row, 3, nameItem);
+        legendTable->setRowHeight(row, 28);
+    }
+
+    legendLayout->addWidget(legendTable);
+    rightLayout->addWidget(legendGroup, 1);
+
+    layout->addWidget(toolPanel);
+    layout->addWidget(scrollArea, 1);
+    layout->addWidget(rightPanel);
     setCentralWidget(central);
-    statusBar()->showMessage("Selected tool: Pencil | Selected color: Blue");
+    selectPaletteEntry(0);
+}
+
+void MainWindow::selectPaletteEntry(int index)
+{
+    if (index < 0 || index >= PaletteEntryCount) {
+        return;
+    }
+
+    m_selectedPaletteIndex = index;
+    const PaletteEntry &entry = PaletteEntries[m_selectedPaletteIndex];
+    m_canvas->setCurrentColor(QColor(entry.hex));
+    m_selectedColorText = dmcColorText(entry);
+    updatePaletteSelection();
+    updateSelectionStatus();
+}
+
+void MainWindow::updatePaletteSelection()
+{
+    for (int index = 0; index < m_colorSwatches.size() && index < PaletteEntryCount; ++index) {
+        m_colorSwatches[index]->setStyleSheet(paletteSwatchStyle(PaletteEntries[index], index == m_selectedPaletteIndex));
+    }
+
+    const PaletteEntry &entry = PaletteEntries[m_selectedPaletteIndex];
+    const QString toolTip = QString("%1 - %2").arg(dmcCodeText(entry), entry.name);
+
+    if (m_selectedPreview != nullptr) {
+        m_selectedPreview->setText(entry.symbol);
+        m_selectedPreview->setToolTip(toolTip);
+        m_selectedPreview->setStyleSheet(selectedPreviewStyle(entry));
+    }
+
+    if (m_selectedCodeValue != nullptr) {
+        m_selectedCodeValue->setText(dmcCodeText(entry));
+    }
+
+    if (m_selectedNameValue != nullptr) {
+        m_selectedNameValue->setText(entry.name);
+    }
+
+    if (m_selectedSymbolValue != nullptr) {
+        m_selectedSymbolValue->setText(entry.symbol);
+    }
+}
+
+void MainWindow::updateSelectionStatus()
+{
+    statusBar()->showMessage(QString("Selected: %1 | Tool: %2").arg(m_selectedColorText, m_selectedToolName));
 }
 
 void MainWindow::setupMenus()

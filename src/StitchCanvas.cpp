@@ -1,17 +1,32 @@
 #include "StitchCanvas.h"
 
 #include <cstdlib>
+#include <QCursor>
 #include <QFontMetrics>
+#include <QIcon>
 #include <QJsonArray>
 #include <QJsonValue>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
+#include <QPixmap>
 #include <QPoint>
+#include <QSize>
 
 namespace {
 constexpr const char *CellFormatKey = "cellFormat";
 constexpr const char *CellFormatColorsOrNull = "color-or-null-v1";
+constexpr int ToolCursorSize = 32;
+
+QCursor toolCursorFromIcon(const char *iconPath, int hotX, int hotY, Qt::CursorShape fallbackShape)
+{
+    const QPixmap pixmap = QIcon(iconPath).pixmap(QSize(ToolCursorSize, ToolCursorSize));
+    if (pixmap.isNull()) {
+        return QCursor(fallbackShape);
+    }
+
+    return QCursor(pixmap, hotX, hotY);
+}
 
 bool isEmptyCell(const QColor &color)
 {
@@ -26,6 +41,7 @@ StitchCanvas::StitchCanvas(QWidget *parent)
     m_cells.fill(QColor());
     updateCanvasSize();
     setMouseTracking(true);
+    updateToolCursor();
 }
 
 void StitchCanvas::setCurrentColor(const QColor &color)
@@ -36,6 +52,22 @@ void StitchCanvas::setCurrentColor(const QColor &color)
 void StitchCanvas::setCurrentTool(Tool tool)
 {
     m_currentTool = tool;
+    updateToolCursor();
+}
+
+void StitchCanvas::updateToolCursor()
+{
+    switch (m_currentTool) {
+    case Tool::Pencil:
+        setCursor(toolCursorFromIcon(":/resources/icons/pencil.svg", 4, 28, Qt::CrossCursor));
+        break;
+    case Tool::Eraser:
+        setCursor(toolCursorFromIcon(":/resources/icons/eraser.svg", 13, 27, Qt::CrossCursor));
+        break;
+    case Tool::Fill:
+        setCursor(toolCursorFromIcon(":/resources/icons/fill.svg", 25, 23, Qt::CrossCursor));
+        break;
+    }
 }
 
 void StitchCanvas::setColorSymbols(const QHash<QString, QString> &colorSymbols)
@@ -70,7 +102,7 @@ QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.7.00";
+    object["version"] = "0.8.00";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;

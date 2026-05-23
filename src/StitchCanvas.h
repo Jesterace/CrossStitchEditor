@@ -21,6 +21,7 @@ public:
 
     void setCurrentColor(const QColor &color);
     void setCurrentTool(Tool tool);
+    void updateToolCursor();
     void setColorSymbols(const QHash<QString, QString> &colorSymbols);
     void clearPattern();
     void resizePattern(int width, int height);
@@ -42,7 +43,7 @@ private:
     int m_lastAppliedGridY = -1;
     Qt::MouseButton m_lastAppliedButton = Qt::NoButton;
 
-    QColor m_currentColor = QColor("#3b82f6");
+    QColor m_currentColor = QColor("#2696B6");
     Tool m_currentTool = Tool::Pencil;
     QHash<QString, QString> m_colorSymbols;
     QVector<QColor> m_cells;
