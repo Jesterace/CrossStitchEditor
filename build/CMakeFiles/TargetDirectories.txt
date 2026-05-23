@@ -1,5 +1,0 @@
-/home/jared/Projects/CrossStitchEditor/build/CMakeFiles/crossstitcheditor.dir
-/home/jared/Projects/CrossStitchEditor/build/CMakeFiles/edit_cache.dir
-/home/jared/Projects/CrossStitchEditor/build/CMakeFiles/rebuild_cache.dir
-/home/jared/Projects/CrossStitchEditor/build/CMakeFiles/crossstitcheditor_autogen_timestamp_deps.dir
-/home/jared/Projects/CrossStitchEditor/build/CMakeFiles/crossstitcheditor_autogen.dir

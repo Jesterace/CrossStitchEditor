@@ -2,6 +2,7 @@
 #include "StitchCanvas.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QColor>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -17,13 +18,14 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QStatusBar>
+#include <QToolBar>
 #include <QVBoxLayout>
 #include <QWidget>
 
 namespace {
 constexpr int DefaultPatternSize = 32;
 constexpr int MaxPatternSize = 300;
-constexpr const char *AppTitle = "CrossStitchEditor v0.5.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.6.00";
 }
 
 MainWindow::MainWindow(QWidget *parent)
@@ -42,13 +44,41 @@ void MainWindow::setupUi()
     auto *central = new QWidget(this);
     auto *layout = new QVBoxLayout(central);
 
-    auto *label = new QLabel(
-        "CrossStitchEditor v0.5.00 - Save / Load Pattern Files\n"
-        "Choose a color, left-click to place stitch, right-click to erase.",
-        central
-    );
+    auto *label = new QLabel(AppTitle, central);
 
     m_canvas = new StitchCanvas(central);
+
+    auto *toolBar = addToolBar("Tools");
+    toolBar->setMovable(false);
+
+    auto *toolGroup = new QActionGroup(toolBar);
+    toolGroup->setExclusive(true);
+
+    struct ToolAction {
+        const char *name;
+        StitchCanvas::Tool tool;
+    };
+
+    const ToolAction tools[] = {
+        {"Pencil", StitchCanvas::Tool::Pencil},
+        {"Eraser", StitchCanvas::Tool::Eraser},
+        {"Fill", StitchCanvas::Tool::Fill}
+    };
+
+    for (const auto &entry : tools) {
+        auto *action = toolBar->addAction(entry.name);
+        action->setCheckable(true);
+        action->setActionGroup(toolGroup);
+
+        if (entry.tool == StitchCanvas::Tool::Pencil) {
+            action->setChecked(true);
+        }
+
+        connect(action, &QAction::triggered, this, [this, entry]() {
+            m_canvas->setCurrentTool(entry.tool);
+            statusBar()->showMessage(QString("Selected tool: %1").arg(entry.name));
+        });
+    }
 
     auto *paletteLayout = new QHBoxLayout();
 
@@ -95,7 +125,7 @@ void MainWindow::setupUi()
     layout->addWidget(scrollArea, 1);
 
     setCentralWidget(central);
-    statusBar()->showMessage("Selected color: Blue");
+    statusBar()->showMessage("Selected tool: Pencil | Selected color: Blue");
 }
 
 void MainWindow::setupMenus()

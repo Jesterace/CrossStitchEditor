@@ -4,6 +4,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
+#include <QPoint>
 
 StitchCanvas::StitchCanvas(QWidget *parent)
     : QWidget(parent)
@@ -17,6 +18,11 @@ StitchCanvas::StitchCanvas(QWidget *parent)
 void StitchCanvas::setCurrentColor(const QColor &color)
 {
     m_currentColor = color;
+}
+
+void StitchCanvas::setCurrentTool(Tool tool)
+{
+    m_currentTool = tool;
 }
 
 void StitchCanvas::clearPattern()
@@ -94,6 +100,36 @@ int StitchCanvas::cellIndex(int x, int y) const
     return y * m_gridWidth + x;
 }
 
+void StitchCanvas::floodFill(int x, int y, const QColor &targetColor, const QColor &replacementColor)
+{
+    if (targetColor == replacementColor) {
+        return;
+    }
+
+    QVector<QPoint> cellsToCheck;
+    cellsToCheck.append(QPoint(x, y));
+
+    while (!cellsToCheck.isEmpty()) {
+        const QPoint cell = cellsToCheck.takeLast();
+
+        if (cell.x() < 0 || cell.x() >= m_gridWidth || cell.y() < 0 || cell.y() >= m_gridHeight) {
+            continue;
+        }
+
+        const int index = cellIndex(cell.x(), cell.y());
+        if (m_cells[index] != targetColor) {
+            continue;
+        }
+
+        m_cells[index] = replacementColor;
+
+        cellsToCheck.append(QPoint(cell.x() + 1, cell.y()));
+        cellsToCheck.append(QPoint(cell.x() - 1, cell.y()));
+        cellsToCheck.append(QPoint(cell.x(), cell.y() + 1));
+        cellsToCheck.append(QPoint(cell.x(), cell.y() - 1));
+    }
+}
+
 void StitchCanvas::updateCanvasSize()
 {
     setFixedSize(m_gridWidth * m_cellSize + 1, m_gridHeight * m_cellSize + 1);
@@ -134,10 +170,21 @@ void StitchCanvas::mousePressEvent(QMouseEvent *event)
         return;
     }
 
-    if (event->button() == Qt::LeftButton) {
-        m_cells[cellIndex(gridX, gridY)] = m_currentColor;
-    } else if (event->button() == Qt::RightButton) {
+    if (event->button() == Qt::RightButton) {
         m_cells[cellIndex(gridX, gridY)] = Qt::white;
+    } else if (event->button() == Qt::LeftButton && m_currentTool == Tool::Pencil) {
+        m_cells[cellIndex(gridX, gridY)] = m_currentColor;
+    } else if (event->button() == Qt::LeftButton && m_currentTool == Tool::Eraser) {
+        m_cells[cellIndex(gridX, gridY)] = Qt::white;
+    } else if (event->button() == Qt::LeftButton && m_currentTool == Tool::Fill) {
+        const QColor targetColor = m_cells[cellIndex(gridX, gridY)];
+        if (targetColor == m_currentColor) {
+            return;
+        }
+
+        floodFill(gridX, gridY, targetColor, m_currentColor);
+    } else {
+        return;
     }
 
     update();

@@ -1,2 +1,0 @@
-set(__QT_DEPLOY_TARGET_crossstitcheditor_FILE /home/jared/Projects/CrossStitchEditor/build/crossstitcheditor)
-set(__QT_DEPLOY_TARGET_crossstitcheditor_TYPE EXECUTABLE)
