@@ -73,6 +73,7 @@ private:
     QVector<ProjectPaletteEntry> paletteFromJson(const QJsonObject &object) const;
 
     void newPattern();
+    void importImage();
     void openPattern();
     void savePattern();
     void savePatternAs();
@@ -89,6 +90,7 @@ private:
 
     bool writePatternFile(const QString &filePath);
     bool readPatternFile(const QString &filePath);
+    QColor nearestPaletteColor(const QColor &color) const;
     bool copySelectionToClipboard();
     bool restoreClipboardPaletteColors();
     void pushUndoSnapshot();

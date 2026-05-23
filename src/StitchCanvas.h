@@ -56,6 +56,7 @@ public:
     void setColorSymbols(const QHash<QString, QString> &colorSymbols);
     void clearPattern();
     void resizePattern(int width, int height);
+    bool setPatternFromCells(int width, int height, const QVector<QColor> &cells);
     int stitchCountForColor(const QColor &color) const;
     QHash<QString, int> stitchCountsByColorHex() const;
     void clearColor(const QColor &color);

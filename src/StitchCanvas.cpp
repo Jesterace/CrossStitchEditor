@@ -117,6 +117,30 @@ void StitchCanvas::resizePattern(int width, int height)
     emit cellsChanged();
 }
 
+bool StitchCanvas::setPatternFromCells(int width, int height, const QVector<QColor> &cells)
+{
+    if (width <= 0 || height <= 0 || cells.size() != width * height) {
+        return false;
+    }
+
+    m_gridWidth = width;
+    m_gridHeight = height;
+    m_cells = cells;
+    m_hasSelection = false;
+    m_isSelecting = false;
+    m_selectionAnchor = QPoint(-1, -1);
+    m_selectionCurrent = QPoint(-1, -1);
+    m_lastClickedCell = QPoint(-1, -1);
+    m_mouseEditSnapshotTaken = false;
+    resetDragState();
+
+    updateCanvasSize();
+    updateGeometry();
+    update();
+    emit cellsChanged();
+    return true;
+}
+
 int StitchCanvas::stitchCountForColor(const QColor &color) const
 {
     if (!color.isValid()) {
@@ -354,7 +378,7 @@ QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.13.00";
+    object["version"] = "0.14.00";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;

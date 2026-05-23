@@ -1,6 +1,9 @@
 #include "AddColorDialog.h"
+#include "ImportImageDialog.h"
 #include "MainWindow.h"
 #include "StitchCanvas.h"
+
+#include <limits>
 
 #include <QAbstractItemView>
 #include <QAction>
@@ -19,6 +22,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -48,8 +52,8 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.13.00";
-constexpr const char *AppTitle = "CrossStitchEditor v0.13.00";
+constexpr const char *AppVersion = "0.14.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.14.00";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -119,6 +123,14 @@ QString chartTextColor(const QColor &color)
 {
     const int brightness = (color.red() * 299 + color.green() * 587 + color.blue() * 114) / 1000;
     return brightness > 130 ? "#111827" : "#ffffff";
+}
+
+int rgbDistanceSquared(const QColor &left, const QColor &right)
+{
+    const int redDelta = left.red() - right.red();
+    const int greenDelta = left.green() - right.green();
+    const int blueDelta = left.blue() - right.blue();
+    return redDelta * redDelta + greenDelta * greenDelta + blueDelta * blueDelta;
 }
 
 QString dmcColorText(const ProjectPaletteEntry &entry)
@@ -886,6 +898,9 @@ void MainWindow::setupMenus()
     openAction->setShortcut(QKeySequence::Open);
     connect(openAction, &QAction::triggered, this, &MainWindow::openPattern);
 
+    auto *importImageAction = fileMenu->addAction("&Import Image...");
+    connect(importImageAction, &QAction::triggered, this, &MainWindow::importImage);
+
     fileMenu->addSeparator();
 
     auto *saveAction = fileMenu->addAction("&Save");
@@ -1316,6 +1331,91 @@ void MainWindow::newPattern()
     );
 }
 
+void MainWindow::importImage()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    if (m_projectPalette.isEmpty()) {
+        QMessageBox::warning(this, "Import Image", "The project palette must contain at least one color.");
+        return;
+    }
+
+    const QString filePath = QFileDialog::getOpenFileName(
+        this,
+        "Import Image",
+        QString(),
+        "Images (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff);;All Files (*)"
+    );
+
+    if (filePath.isEmpty()) {
+        return;
+    }
+
+    QImage image(filePath);
+    if (image.isNull()) {
+        QMessageBox::warning(this, "Import Image Failed", "Could not load the selected image.");
+        return;
+    }
+
+    ImportImageDialog dialog(image.width(), image.height(), MaxPatternSize, this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const QMessageBox::StandardButton response = QMessageBox::warning(
+        this,
+        "Replace Pattern",
+        "Importing an image will replace the current pattern and clear undo/redo history. Continue?",
+        QMessageBox::Yes | QMessageBox::Cancel,
+        QMessageBox::Cancel
+    );
+
+    if (response != QMessageBox::Yes) {
+        return;
+    }
+
+    const int targetWidth = dialog.targetWidth();
+    const int targetHeight = dialog.targetHeight();
+    const QImage scaledImage = image.convertToFormat(QImage::Format_ARGB32).scaled(
+        targetWidth,
+        targetHeight,
+        Qt::IgnoreAspectRatio,
+        Qt::SmoothTransformation
+    );
+
+    if (scaledImage.isNull()) {
+        QMessageBox::warning(this, "Import Image Failed", "Could not scale the selected image.");
+        return;
+    }
+
+    QVector<QColor> importedCells;
+    importedCells.reserve(targetWidth * targetHeight);
+
+    for (int y = 0; y < targetHeight; ++y) {
+        for (int x = 0; x < targetWidth; ++x) {
+            const QColor pixelColor = scaledImage.pixelColor(x, y);
+            if (pixelColor.alpha() == 0) {
+                importedCells.append(QColor());
+                continue;
+            }
+
+            importedCells.append(nearestPaletteColor(pixelColor));
+        }
+    }
+
+    if (!m_canvas->setPatternFromCells(targetWidth, targetHeight, importedCells)) {
+        QMessageBox::warning(this, "Import Image Failed", "Could not create a pattern from the selected image.");
+        return;
+    }
+
+    clearUndoHistory();
+    m_currentFilePath.clear();
+    setWindowTitle(AppTitle);
+    statusBar()->showMessage(QString("Imported image as %1 x %2 pattern").arg(targetWidth).arg(targetHeight));
+}
+
 void MainWindow::openPattern()
 {
     const QString filePath = QFileDialog::getOpenFileName(
@@ -1389,6 +1489,27 @@ bool MainWindow::writePatternFile(const QString &filePath)
     const QJsonDocument document(object);
     file.write(document.toJson(QJsonDocument::Indented));
     return true;
+}
+
+QColor MainWindow::nearestPaletteColor(const QColor &color) const
+{
+    QColor bestColor;
+    int bestDistance = std::numeric_limits<int>::max();
+
+    for (const ProjectPaletteEntry &entry : m_projectPalette) {
+        const QColor paletteColor(entry.hex);
+        if (!paletteColor.isValid()) {
+            continue;
+        }
+
+        const int distance = rgbDistanceSquared(color, paletteColor);
+        if (!bestColor.isValid() || distance < bestDistance) {
+            bestColor = paletteColor;
+            bestDistance = distance;
+        }
+    }
+
+    return bestColor;
 }
 
 bool MainWindow::readPatternFile(const QString &filePath)

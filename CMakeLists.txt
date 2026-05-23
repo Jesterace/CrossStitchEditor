@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(CrossStitchEditor VERSION 0.13.00 LANGUAGES CXX)
+project(CrossStitchEditor VERSION 0.14.00 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,6 +13,8 @@ qt_add_executable(crossstitcheditor
     src/main.cpp
     src/AddColorDialog.cpp
     src/AddColorDialog.h
+    src/ImportImageDialog.cpp
+    src/ImportImageDialog.h
     src/MainWindow.cpp
     src/MainWindow.h
     src/StitchCanvas.cpp
