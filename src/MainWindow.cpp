@@ -35,6 +35,7 @@
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTableWidget>
+#include <QToolBar>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -44,8 +45,11 @@ constexpr int DefaultPatternSize = 32;
 constexpr int MaxPatternSize = 300;
 constexpr int SwatchColumns = 5;
 constexpr int UndoHistoryLimit = 50;
-constexpr const char *AppVersion = "0.12.00";
-constexpr const char *AppTitle = "CrossStitchEditor v0.12.00";
+constexpr int MinZoomPercent = 25;
+constexpr int MaxZoomPercent = 400;
+constexpr int DefaultZoomPercent = 100;
+constexpr const char *AppVersion = "0.13.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.13.00";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -244,6 +248,23 @@ void MainWindow::setupUi()
     updateCanvasColorSymbols();
     connect(m_canvas, &StitchCanvas::editAboutToChange, this, &MainWindow::pushUndoSnapshot);
     connect(m_canvas, &StitchCanvas::cellsChanged, this, &MainWindow::rebuildLegend);
+    connect(m_canvas, &StitchCanvas::zoomChanged, this, &MainWindow::updateZoomUi);
+
+    auto *zoomToolBar = addToolBar("Zoom");
+    zoomToolBar->setMovable(false);
+    zoomToolBar->setFloatable(false);
+    zoomToolBar->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    zoomToolBar->addAction(m_zoomOutAction);
+
+    m_zoomLabel = new QLabel(zoomToolBar);
+    m_zoomLabel->setAlignment(Qt::AlignCenter);
+    m_zoomLabel->setMinimumWidth(52);
+    m_zoomLabel->setToolTip("Current zoom");
+    m_zoomLabel->setStyleSheet("QLabel { padding: 2px 8px; color: #111827; }");
+    zoomToolBar->addWidget(m_zoomLabel);
+
+    zoomToolBar->addAction(m_zoomInAction);
+    zoomToolBar->addAction(m_resetZoomAction);
 
     auto *toolPanel = new QWidget(central);
     toolPanel->setObjectName("ToolPanel");
@@ -449,6 +470,7 @@ void MainWindow::setupUi()
     setCentralWidget(central);
     selectPaletteEntry(0);
     updateHistoryActions();
+    updateZoomUi();
 }
 
 void MainWindow::selectPaletteEntry(int index)
@@ -909,6 +931,83 @@ void MainWindow::setupMenus()
     auto *deleteAction = editMenu->addAction("&Delete Selection");
     deleteAction->setShortcut(QKeySequence::Delete);
     connect(deleteAction, &QAction::triggered, this, &MainWindow::deleteSelection);
+
+    auto *viewMenu = menuBar()->addMenu("&View");
+
+    m_zoomInAction = viewMenu->addAction("Zoom &In");
+    m_zoomInAction->setShortcut(QKeySequence("Ctrl++"));
+    m_zoomInAction->setIconText("+");
+    m_zoomInAction->setToolTip("Zoom In (Ctrl++)");
+    connect(m_zoomInAction, &QAction::triggered, this, &MainWindow::zoomIn);
+
+    m_zoomOutAction = viewMenu->addAction("Zoom &Out");
+    m_zoomOutAction->setShortcut(QKeySequence("Ctrl+-"));
+    m_zoomOutAction->setIconText("-");
+    m_zoomOutAction->setToolTip("Zoom Out (Ctrl+-)");
+    connect(m_zoomOutAction, &QAction::triggered, this, &MainWindow::zoomOut);
+
+    m_resetZoomAction = viewMenu->addAction("&Reset Zoom");
+    m_resetZoomAction->setShortcut(QKeySequence("Ctrl+0"));
+    m_resetZoomAction->setIconText("100%");
+    m_resetZoomAction->setToolTip("Reset Zoom (Ctrl+0)");
+    connect(m_resetZoomAction, &QAction::triggered, this, &MainWindow::resetZoom);
+}
+
+void MainWindow::zoomIn()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    m_canvas->zoomIn();
+    updateZoomUi();
+    statusBar()->showMessage(QString("Zoom: %1%").arg(m_canvas->zoomPercent()), 2000);
+}
+
+void MainWindow::zoomOut()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    m_canvas->zoomOut();
+    updateZoomUi();
+    statusBar()->showMessage(QString("Zoom: %1%").arg(m_canvas->zoomPercent()), 2000);
+}
+
+void MainWindow::resetZoom()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    m_canvas->resetZoom();
+    updateZoomUi();
+    statusBar()->showMessage(QString("Zoom: %1%").arg(m_canvas->zoomPercent()), 2000);
+}
+
+void MainWindow::updateZoomUi()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    const int zoomPercent = m_canvas->zoomPercent();
+    if (m_zoomLabel != nullptr) {
+        m_zoomLabel->setText(QString("%1%").arg(zoomPercent));
+    }
+
+    if (m_zoomInAction != nullptr) {
+        m_zoomInAction->setEnabled(zoomPercent < MaxZoomPercent);
+    }
+
+    if (m_zoomOutAction != nullptr) {
+        m_zoomOutAction->setEnabled(zoomPercent > MinZoomPercent);
+    }
+
+    if (m_resetZoomAction != nullptr) {
+        m_resetZoomAction->setEnabled(zoomPercent != DefaultZoomPercent);
+    }
 }
 
 void MainWindow::undo()

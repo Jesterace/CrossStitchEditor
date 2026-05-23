@@ -82,6 +82,10 @@ private:
     void cutSelection();
     void pasteClipboard();
     void deleteSelection();
+    void zoomIn();
+    void zoomOut();
+    void resetZoom();
+    void updateZoomUi();
 
     bool writePatternFile(const QString &filePath);
     bool readPatternFile(const QString &filePath);
@@ -103,6 +107,9 @@ private:
     QTableWidget *m_legendTable = nullptr;
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
+    QAction *m_zoomInAction = nullptr;
+    QAction *m_zoomOutAction = nullptr;
+    QAction *m_resetZoomAction = nullptr;
     QVector<QPushButton *> m_colorSwatches;
     QVector<ProjectPaletteEntry> m_projectPalette;
     CopiedCellBlock m_clipboard;
@@ -112,6 +119,7 @@ private:
     QLabel *m_selectedCodeValue = nullptr;
     QLabel *m_selectedNameValue = nullptr;
     QLabel *m_selectedSymbolValue = nullptr;
+    QLabel *m_zoomLabel = nullptr;
     QPushButton *m_addColorButton = nullptr;
     QPushButton *m_removeColorButton = nullptr;
     QString m_currentFilePath;

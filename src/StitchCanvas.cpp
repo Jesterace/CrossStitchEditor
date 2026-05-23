@@ -18,6 +18,10 @@ namespace {
 constexpr const char *CellFormatKey = "cellFormat";
 constexpr const char *CellFormatColorsOrNull = "color-or-null-v1";
 constexpr int ToolCursorSize = 32;
+constexpr int MinZoomPercent = 25;
+constexpr int MaxZoomPercent = 400;
+constexpr int DefaultZoomPercent = 100;
+constexpr int ZoomStepPercent = 25;
 
 QCursor toolCursorFromIcon(const char *iconPath, int hotX, int hotY, Qt::CursorShape fallbackShape)
 {
@@ -277,6 +281,40 @@ QPoint StitchCanvas::lastClickedCell() const
     return m_lastClickedCell;
 }
 
+int StitchCanvas::zoomPercent() const
+{
+    return m_zoomPercent;
+}
+
+void StitchCanvas::setZoomPercent(int percent)
+{
+    const int clampedPercent = qBound(MinZoomPercent, percent, MaxZoomPercent);
+    if (m_zoomPercent == clampedPercent) {
+        return;
+    }
+
+    m_zoomPercent = clampedPercent;
+    updateCanvasSize();
+    updateGeometry();
+    update();
+    emit zoomChanged(m_zoomPercent);
+}
+
+void StitchCanvas::zoomIn()
+{
+    setZoomPercent(m_zoomPercent + ZoomStepPercent);
+}
+
+void StitchCanvas::zoomOut()
+{
+    setZoomPercent(m_zoomPercent - ZoomStepPercent);
+}
+
+void StitchCanvas::resetZoom()
+{
+    setZoomPercent(DefaultZoomPercent);
+}
+
 StitchCanvas::PatternSnapshot StitchCanvas::patternSnapshot() const
 {
     PatternSnapshot snapshot;
@@ -316,7 +354,7 @@ QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.12.00";
+    object["version"] = "0.13.00";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
@@ -386,14 +424,20 @@ int StitchCanvas::cellIndex(int x, int y) const
     return y * m_gridWidth + x;
 }
 
+int StitchCanvas::effectiveCellSize() const
+{
+    return qMax(1, (m_baseCellSize * m_zoomPercent + 50) / 100);
+}
+
 bool StitchCanvas::cellFromPosition(const QPointF &position, int &gridX, int &gridY) const
 {
     if (position.x() < 0 || position.y() < 0) {
         return false;
     }
 
-    gridX = static_cast<int>(position.x()) / m_cellSize;
-    gridY = static_cast<int>(position.y()) / m_cellSize;
+    const int cellSize = effectiveCellSize();
+    gridX = static_cast<int>(position.x()) / cellSize;
+    gridY = static_cast<int>(position.y()) / cellSize;
 
     return gridX >= 0 && gridX < m_gridWidth && gridY >= 0 && gridY < m_gridHeight;
 }
@@ -580,7 +624,8 @@ void StitchCanvas::floodFill(int x, int y, const QColor &targetColor, const QCol
 
 void StitchCanvas::updateCanvasSize()
 {
-    setFixedSize(m_gridWidth * m_cellSize + 1, m_gridHeight * m_cellSize + 1);
+    const int cellSize = effectiveCellSize();
+    setFixedSize(m_gridWidth * cellSize + 1, m_gridHeight * cellSize + 1);
 }
 
 QString StitchCanvas::symbolForColor(const QColor &color) const
@@ -606,10 +651,11 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
     painter.setRenderHint(QPainter::TextAntialiasing, true);
     painter.fillRect(rect(), QColor("#d0d0d0"));
     const QColor emptyCellColor("#f8fafc");
+    const int cellSize = effectiveCellSize();
 
     for (int y = 0; y < m_gridHeight; ++y) {
         for (int x = 0; x < m_gridWidth; ++x) {
-            QRect cellRect(x * m_cellSize, y * m_cellSize, m_cellSize, m_cellSize);
+            QRect cellRect(x * cellSize, y * cellSize, cellSize, cellSize);
             const QColor cellColor = m_cells[cellIndex(x, y)];
 
             painter.fillRect(cellRect, isEmptyCell(cellColor) ? emptyCellColor : cellColor);
@@ -618,32 +664,34 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
         }
     }
 
-    painter.setPen(QPen(Qt::red, 2));
+    painter.setPen(QPen(Qt::red, qBound(1, cellSize / 10, 4)));
 
-    int centerX = (m_gridWidth * m_cellSize) / 2;
-    int centerY = (m_gridHeight * m_cellSize) / 2;
+    int centerX = (m_gridWidth * cellSize) / 2;
+    int centerY = (m_gridHeight * cellSize) / 2;
 
-    painter.drawLine(centerX, 0, centerX, m_gridHeight * m_cellSize);
-    painter.drawLine(0, centerY, m_gridWidth * m_cellSize, centerY);
+    painter.drawLine(centerX, 0, centerX, m_gridHeight * cellSize);
+    painter.drawLine(0, centerY, m_gridWidth * cellSize, centerY);
 
     QFont symbolFont = painter.font();
     symbolFont.setBold(true);
-    symbolFont.setPixelSize(qMax(12, m_cellSize * 3 / 4));
+    symbolFont.setPixelSize(qBound(6, cellSize * 3 / 4, 64));
     painter.setFont(symbolFont);
     const QFontMetrics symbolMetrics(symbolFont);
 
-    for (int y = 0; y < m_gridHeight; ++y) {
-        for (int x = 0; x < m_gridWidth; ++x) {
-            QRect cellRect(x * m_cellSize, y * m_cellSize, m_cellSize, m_cellSize);
-            const QColor cellColor = m_cells[cellIndex(x, y)];
-            const QString symbol = symbolForColor(cellColor);
+    if (cellSize >= 8) {
+        for (int y = 0; y < m_gridHeight; ++y) {
+            for (int x = 0; x < m_gridWidth; ++x) {
+                QRect cellRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                const QColor cellColor = m_cells[cellIndex(x, y)];
+                const QString symbol = symbolForColor(cellColor);
 
-            if (!symbol.isEmpty()) {
-                painter.setPen(symbolTextColor(cellColor));
-                const QRect textBounds = symbolMetrics.boundingRect(symbol);
-                const int textX = cellRect.center().x() - textBounds.width() / 2 - textBounds.left();
-                const int textY = cellRect.center().y() - textBounds.height() / 2 - textBounds.top();
-                painter.drawText(textX, textY, symbol);
+                if (!symbol.isEmpty()) {
+                    painter.setPen(symbolTextColor(cellColor));
+                    const QRect textBounds = symbolMetrics.boundingRect(symbol);
+                    const int textX = cellRect.center().x() - textBounds.width() / 2 - textBounds.left();
+                    const int textY = cellRect.center().y() - textBounds.height() / 2 - textBounds.top();
+                    painter.drawText(textX, textY, symbol);
+                }
             }
         }
     }
@@ -652,15 +700,15 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
         const QRect selectedCells = selectionRect();
         if (selectedCells.isValid() && !selectedCells.isEmpty()) {
             const QRect selectedPixels(
-                selectedCells.left() * m_cellSize,
-                selectedCells.top() * m_cellSize,
-                selectedCells.width() * m_cellSize,
-                selectedCells.height() * m_cellSize
+                selectedCells.left() * cellSize,
+                selectedCells.top() * cellSize,
+                selectedCells.width() * cellSize,
+                selectedCells.height() * cellSize
             );
 
             painter.fillRect(selectedPixels.adjusted(1, 1, -1, -1), QColor(37, 99, 235, 36));
 
-            QPen selectionPen(QColor("#2563eb"), 2);
+            QPen selectionPen(QColor("#2563eb"), qBound(1, cellSize / 10, 3));
             selectionPen.setStyle(Qt::DashLine);
             painter.setPen(selectionPen);
             painter.setBrush(Qt::NoBrush);

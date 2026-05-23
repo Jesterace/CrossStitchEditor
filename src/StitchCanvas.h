@@ -67,6 +67,11 @@ public:
     bool pasteCellBlock(const CellBlock &block, const QPoint &topLeft);
     bool hasLastClickedCell() const;
     QPoint lastClickedCell() const;
+    int zoomPercent() const;
+    void setZoomPercent(int percent);
+    void zoomIn();
+    void zoomOut();
+    void resetZoom();
     PatternSnapshot patternSnapshot() const;
     void restorePatternSnapshot(const PatternSnapshot &snapshot);
 
@@ -76,6 +81,7 @@ public:
 signals:
     void editAboutToChange();
     void cellsChanged();
+    void zoomChanged(int percent);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -86,7 +92,8 @@ protected:
 private:
     int m_gridWidth = 32;
     int m_gridHeight = 32;
-    int m_cellSize = 20;
+    int m_baseCellSize = 20;
+    int m_zoomPercent = 100;
     int m_lastAppliedGridX = -1;
     int m_lastAppliedGridY = -1;
     Qt::MouseButton m_lastAppliedButton = Qt::NoButton;
@@ -102,6 +109,7 @@ private:
     QHash<QString, QString> m_colorSymbols;
     QVector<QColor> m_cells;
 
+    int effectiveCellSize() const;
     int cellIndex(int x, int y) const;
     bool cellFromPosition(const QPointF &position, int &gridX, int &gridY) const;
     bool isContinuousToolButton(Qt::MouseButton button) const;
