@@ -3,6 +3,7 @@
 #include "MainWindow.h"
 #include "StitchCanvas.h"
 
+#include <algorithm>
 #include <limits>
 
 #include <QAbstractItemView>
@@ -52,13 +53,21 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.14.00";
-constexpr const char *AppTitle = "CrossStitchEditor v0.14.00";
+constexpr const char *AppVersion = "0.15.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.15.00";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
     const char *hex;
     const char *symbol;
+};
+
+struct ColorBucket {
+    int key = 0;
+    int count = 0;
+    qint64 redSum = 0;
+    qint64 greenSum = 0;
+    qint64 blueSum = 0;
 };
 
 constexpr ColorSymbolAlias LegacyColorSymbolAliases[] = {
@@ -87,7 +96,12 @@ const QVector<QString> &symbolPool()
 {
     static const QVector<QString> symbols = {
         "●", "■", "▲", "★", "♣", "◆", "○", "✚", "✖",
-        "◇", "▼", "☀", "♫", "♠", "♥", "✿", "✦", "✧"
+        "◇", "▼", "☀", "♫", "♠", "♥", "✿", "✦", "✧",
+        "A", "B", "C", "D", "E", "F", "G", "H", "I",
+        "J", "K", "L", "M", "N", "O", "P", "Q", "R",
+        "S", "T", "U", "V", "W", "X", "Y", "Z",
+        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+        "+", "-", "/", "\\", "=", "?", "!", "@", "#", "%"
     };
 
     return symbols;
@@ -131,6 +145,13 @@ int rgbDistanceSquared(const QColor &left, const QColor &right)
     const int greenDelta = left.green() - right.green();
     const int blueDelta = left.blue() - right.blue();
     return redDelta * redDelta + greenDelta * greenDelta + blueDelta * blueDelta;
+}
+
+int quantizedRgbKey(const QColor &color)
+{
+    return ((color.red() >> 4) << 8)
+        | ((color.green() >> 4) << 4)
+        | (color.blue() >> 4);
 }
 
 QString dmcColorText(const ProjectPaletteEntry &entry)
@@ -1337,11 +1358,6 @@ void MainWindow::importImage()
         return;
     }
 
-    if (m_projectPalette.isEmpty()) {
-        QMessageBox::warning(this, "Import Image", "The project palette must contain at least one color.");
-        return;
-    }
-
     const QString filePath = QFileDialog::getOpenFileName(
         this,
         "Import Image",
@@ -1364,20 +1380,9 @@ void MainWindow::importImage()
         return;
     }
 
-    const QMessageBox::StandardButton response = QMessageBox::warning(
-        this,
-        "Replace Pattern",
-        "Importing an image will replace the current pattern and clear undo/redo history. Continue?",
-        QMessageBox::Yes | QMessageBox::Cancel,
-        QMessageBox::Cancel
-    );
-
-    if (response != QMessageBox::Yes) {
-        return;
-    }
-
     const int targetWidth = dialog.targetWidth();
     const int targetHeight = dialog.targetHeight();
+    const bool generatePalette = dialog.paletteMode() == ImportImageDialog::PaletteMode::GeneratePalette;
     const QImage scaledImage = image.convertToFormat(QImage::Format_ARGB32).scaled(
         targetWidth,
         targetHeight,
@@ -1387,6 +1392,33 @@ void MainWindow::importImage()
 
     if (scaledImage.isNull()) {
         QMessageBox::warning(this, "Import Image Failed", "Could not scale the selected image.");
+        return;
+    }
+
+    QVector<ProjectPaletteEntry> importPalette = m_projectPalette;
+    if (generatePalette) {
+        importPalette = generatedPaletteFromImage(scaledImage, dialog.maxColors());
+        if (importPalette.isEmpty()) {
+            QMessageBox::warning(this, "Import Image Failed", "Could not generate a palette from this image.");
+            return;
+        }
+    } else if (importPalette.isEmpty()) {
+        QMessageBox::warning(this, "Import Image", "The project palette must contain at least one color.");
+        return;
+    }
+
+    const QString replaceMessage = generatePalette
+        ? "Importing an image will replace the current pattern and project palette, then clear undo/redo history. Continue?"
+        : "Importing an image will replace the current pattern and clear undo/redo history. Continue?";
+    const QMessageBox::StandardButton response = QMessageBox::warning(
+        this,
+        "Replace Pattern",
+        replaceMessage,
+        QMessageBox::Yes | QMessageBox::Cancel,
+        QMessageBox::Cancel
+    );
+
+    if (response != QMessageBox::Yes) {
         return;
     }
 
@@ -1401,13 +1433,20 @@ void MainWindow::importImage()
                 continue;
             }
 
-            importedCells.append(nearestPaletteColor(pixelColor));
+            importedCells.append(nearestPaletteColor(pixelColor, importPalette));
         }
     }
 
     if (!m_canvas->setPatternFromCells(targetWidth, targetHeight, importedCells)) {
         QMessageBox::warning(this, "Import Image Failed", "Could not create a pattern from the selected image.");
         return;
+    }
+
+    if (generatePalette) {
+        m_projectPalette = importPalette;
+        m_selectedPaletteIndex = 0;
+        refreshProjectPaletteUi();
+        selectPaletteEntry(0);
     }
 
     clearUndoHistory();
@@ -1491,12 +1530,86 @@ bool MainWindow::writePatternFile(const QString &filePath)
     return true;
 }
 
+QVector<ProjectPaletteEntry> MainWindow::generatedPaletteFromImage(const QImage &scaledImage, int maxColors) const
+{
+    QHash<int, ColorBucket> buckets;
+
+    for (int y = 0; y < scaledImage.height(); ++y) {
+        for (int x = 0; x < scaledImage.width(); ++x) {
+            const QColor color = scaledImage.pixelColor(x, y);
+            if (color.alpha() == 0) {
+                continue;
+            }
+
+            const int key = quantizedRgbKey(color);
+            ColorBucket &bucket = buckets[key];
+            bucket.key = key;
+            ++bucket.count;
+            bucket.redSum += color.red();
+            bucket.greenSum += color.green();
+            bucket.blueSum += color.blue();
+        }
+    }
+
+    QVector<ColorBucket> sortedBuckets;
+    sortedBuckets.reserve(buckets.size());
+    for (auto it = buckets.cbegin(); it != buckets.cend(); ++it) {
+        sortedBuckets.append(it.value());
+    }
+
+    std::sort(sortedBuckets.begin(), sortedBuckets.end(), [](const ColorBucket &left, const ColorBucket &right) {
+        if (left.count != right.count) {
+            return left.count > right.count;
+        }
+
+        return left.key < right.key;
+    });
+
+    const QVector<QString> &symbols = symbolPool();
+    const int colorLimit = qMin(qBound(2, maxColors, 64), static_cast<int>(symbols.size()));
+    QSet<QString> usedHexes;
+    QVector<ProjectPaletteEntry> palette;
+    palette.reserve(colorLimit);
+
+    for (const ColorBucket &bucket : sortedBuckets) {
+        if (palette.size() >= colorLimit) {
+            break;
+        }
+
+        const QColor representativeColor(
+            qRound(static_cast<double>(bucket.redSum) / static_cast<double>(bucket.count)),
+            qRound(static_cast<double>(bucket.greenSum) / static_cast<double>(bucket.count)),
+            qRound(static_cast<double>(bucket.blueSum) / static_cast<double>(bucket.count))
+        );
+        const QString hex = representativeColor.name(QColor::HexRgb).toUpper();
+        if (usedHexes.contains(hex)) {
+            continue;
+        }
+
+        const int colorNumber = palette.size() + 1;
+        ProjectPaletteEntry entry;
+        entry.code = QString("IMG%1").arg(colorNumber, 2, 10, QChar('0'));
+        entry.name = QString("Image Color %1").arg(colorNumber);
+        entry.hex = hex;
+        entry.symbol = symbols[palette.size()];
+        palette.append(entry);
+        usedHexes.insert(hex);
+    }
+
+    return palette;
+}
+
 QColor MainWindow::nearestPaletteColor(const QColor &color) const
+{
+    return nearestPaletteColor(color, m_projectPalette);
+}
+
+QColor MainWindow::nearestPaletteColor(const QColor &color, const QVector<ProjectPaletteEntry> &palette) const
 {
     QColor bestColor;
     int bestDistance = std::numeric_limits<int>::max();
 
-    for (const ProjectPaletteEntry &entry : m_projectPalette) {
+    for (const ProjectPaletteEntry &entry : palette) {
         const QColor paletteColor(entry.hex);
         if (!paletteColor.isValid()) {
             continue;

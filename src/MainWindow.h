@@ -11,6 +11,7 @@
 
 class QAction;
 class QGridLayout;
+class QImage;
 class QLabel;
 class QPushButton;
 class QTableWidget;
@@ -90,7 +91,9 @@ private:
 
     bool writePatternFile(const QString &filePath);
     bool readPatternFile(const QString &filePath);
+    QVector<ProjectPaletteEntry> generatedPaletteFromImage(const QImage &scaledImage, int maxColors) const;
     QColor nearestPaletteColor(const QColor &color) const;
+    QColor nearestPaletteColor(const QColor &color, const QVector<ProjectPaletteEntry> &palette) const;
     bool copySelectionToClipboard();
     bool restoreClipboardPaletteColors();
     void pushUndoSnapshot();
