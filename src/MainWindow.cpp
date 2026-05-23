@@ -1,9 +1,15 @@
 #include "MainWindow.h"
 #include "StitchCanvas.h"
 
+#include <QAction>
 #include <QColor>
+#include <QFile>
+#include <QFileDialog>
 #include <QHBoxLayout>
+#include <QJsonDocument>
 #include <QLabel>
+#include <QMenuBar>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStatusBar>
@@ -18,19 +24,21 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::setupUi()
 {
-    setWindowTitle("CrossStitchEditor v0.3.00");
+    setWindowTitle("CrossStitchEditor v0.4.00");
     resize(1000, 700);
+
+    setupMenus();
 
     auto *central = new QWidget(this);
     auto *layout = new QVBoxLayout(central);
 
     auto *label = new QLabel(
-        "CrossStitchEditor v0.3.00 — Basic Color Palette\n"
+        "CrossStitchEditor v0.4.00 — Save / Load Pattern Files\n"
         "Choose a color, left-click to place stitch, right-click to erase.",
         central
     );
 
-    auto *canvas = new StitchCanvas(central);
+    m_canvas = new StitchCanvas(central);
 
     auto *paletteLayout = new QHBoxLayout();
 
@@ -58,8 +66,8 @@ void MainWindow::setupUi()
 
         QColor color(entry.hex);
 
-        QObject::connect(button, &QPushButton::clicked, this, [canvas, color, entry, this]() {
-            canvas->setCurrentColor(color);
+        QObject::connect(button, &QPushButton::clicked, this, [this, color, entry]() {
+            m_canvas->setCurrentColor(color);
             statusBar()->showMessage(QString("Selected color: %1").arg(entry.name));
         });
 
@@ -69,7 +77,7 @@ void MainWindow::setupUi()
     paletteLayout->addStretch();
 
     auto *scrollArea = new QScrollArea(central);
-    scrollArea->setWidget(canvas);
+    scrollArea->setWidget(m_canvas);
     scrollArea->setWidgetResizable(false);
 
     layout->addWidget(label);
@@ -78,4 +86,136 @@ void MainWindow::setupUi()
 
     setCentralWidget(central);
     statusBar()->showMessage("Selected color: Blue");
+}
+
+void MainWindow::setupMenus()
+{
+    auto *fileMenu = menuBar()->addMenu("&File");
+
+    auto *newAction = fileMenu->addAction("&New");
+    newAction->setShortcut(QKeySequence::New);
+    connect(newAction, &QAction::triggered, this, &MainWindow::newPattern);
+
+    auto *openAction = fileMenu->addAction("&Open...");
+    openAction->setShortcut(QKeySequence::Open);
+    connect(openAction, &QAction::triggered, this, &MainWindow::openPattern);
+
+    fileMenu->addSeparator();
+
+    auto *saveAction = fileMenu->addAction("&Save");
+    saveAction->setShortcut(QKeySequence::Save);
+    connect(saveAction, &QAction::triggered, this, &MainWindow::savePattern);
+
+    auto *saveAsAction = fileMenu->addAction("Save &As...");
+    saveAsAction->setShortcut(QKeySequence::SaveAs);
+    connect(saveAsAction, &QAction::triggered, this, &MainWindow::savePatternAs);
+
+    fileMenu->addSeparator();
+
+    auto *quitAction = fileMenu->addAction("&Quit");
+    quitAction->setShortcut(QKeySequence::Quit);
+    connect(quitAction, &QAction::triggered, this, &QWidget::close);
+}
+
+void MainWindow::newPattern()
+{
+    m_canvas->clearPattern();
+    m_currentFilePath.clear();
+    setWindowTitle("CrossStitchEditor v0.4.00");
+    statusBar()->showMessage("New blank pattern");
+}
+
+void MainWindow::openPattern()
+{
+    const QString filePath = QFileDialog::getOpenFileName(
+        this,
+        "Open Pattern",
+        QString(),
+        "Cross Stitch Pattern (*.json)"
+    );
+
+    if (filePath.isEmpty()) {
+        return;
+    }
+
+    if (readPatternFile(filePath)) {
+        m_currentFilePath = filePath;
+        setWindowTitle(QString("CrossStitchEditor v0.4.00 — %1").arg(filePath));
+        statusBar()->showMessage("Pattern opened");
+    }
+}
+
+void MainWindow::savePattern()
+{
+    if (m_currentFilePath.isEmpty()) {
+        savePatternAs();
+        return;
+    }
+
+    if (writePatternFile(m_currentFilePath)) {
+        statusBar()->showMessage("Pattern saved");
+    }
+}
+
+void MainWindow::savePatternAs()
+{
+    const QString filePath = QFileDialog::getSaveFileName(
+        this,
+        "Save Pattern",
+        QString(),
+        "Cross Stitch Pattern (*.json)"
+    );
+
+    if (filePath.isEmpty()) {
+        return;
+    }
+
+    QString finalPath = filePath;
+    if (!finalPath.endsWith(".json", Qt::CaseInsensitive)) {
+        finalPath += ".json";
+    }
+
+    if (writePatternFile(finalPath)) {
+        m_currentFilePath = finalPath;
+        setWindowTitle(QString("CrossStitchEditor v0.4.00 — %1").arg(finalPath));
+        statusBar()->showMessage("Pattern saved");
+    }
+}
+
+bool MainWindow::writePatternFile(const QString &filePath)
+{
+    QFile file(filePath);
+
+    if (!file.open(QIODevice::WriteOnly)) {
+        QMessageBox::warning(this, "Save Failed", "Could not write pattern file.");
+        return false;
+    }
+
+    const QJsonDocument document(m_canvas->toJson());
+    file.write(document.toJson(QJsonDocument::Indented));
+    return true;
+}
+
+bool MainWindow::readPatternFile(const QString &filePath)
+{
+    QFile file(filePath);
+
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, "Open Failed", "Could not read pattern file.");
+        return false;
+    }
+
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
+
+    if (!document.isObject()) {
+        QMessageBox::warning(this, "Open Failed", "This is not a valid pattern file.");
+        return false;
+    }
+
+    if (!m_canvas->fromJson(document.object())) {
+        QMessageBox::warning(this, "Open Failed", "This pattern file could not be loaded.");
+        return false;
+    }
+
+    return true;
 }

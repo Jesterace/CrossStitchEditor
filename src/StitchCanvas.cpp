@@ -1,5 +1,6 @@
 #include "StitchCanvas.h"
 
+#include <QJsonArray>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
@@ -9,8 +10,7 @@ StitchCanvas::StitchCanvas(QWidget *parent)
 {
     m_cells.resize(m_gridWidth * m_gridHeight);
     m_cells.fill(Qt::white);
-
-    setMinimumSize(m_gridWidth * m_cellSize + 1, m_gridHeight * m_cellSize + 1);
+    updateCanvasSize();
     setMouseTracking(true);
 }
 
@@ -19,9 +19,72 @@ void StitchCanvas::setCurrentColor(const QColor &color)
     m_currentColor = color;
 }
 
+void StitchCanvas::clearPattern()
+{
+    m_cells.fill(Qt::white);
+    update();
+}
+
+QJsonObject StitchCanvas::toJson() const
+{
+    QJsonObject object;
+    object["app"] = "CrossStitchEditor";
+    object["version"] = "0.4.00";
+    object["width"] = m_gridWidth;
+    object["height"] = m_gridHeight;
+
+    QJsonArray cells;
+    for (const QColor &color : m_cells) {
+        cells.append(color.name(QColor::HexRgb));
+    }
+
+    object["cells"] = cells;
+    return object;
+}
+
+bool StitchCanvas::fromJson(const QJsonObject &object)
+{
+    const int width = object["width"].toInt();
+    const int height = object["height"].toInt();
+    const QJsonArray cells = object["cells"].toArray();
+
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+
+    if (cells.size() != width * height) {
+        return false;
+    }
+
+    m_gridWidth = width;
+    m_gridHeight = height;
+    m_cells.resize(m_gridWidth * m_gridHeight);
+
+    for (int i = 0; i < cells.size(); ++i) {
+        QColor color(cells[i].toString("#ffffff"));
+
+        if (!color.isValid()) {
+            color = Qt::white;
+        }
+
+        m_cells[i] = color;
+    }
+
+    updateCanvasSize();
+    updateGeometry();
+    update();
+
+    return true;
+}
+
 int StitchCanvas::cellIndex(int x, int y) const
 {
     return y * m_gridWidth + x;
+}
+
+void StitchCanvas::updateCanvasSize()
+{
+    setMinimumSize(m_gridWidth * m_cellSize + 1, m_gridHeight * m_cellSize + 1);
 }
 
 void StitchCanvas::paintEvent(QPaintEvent *event)

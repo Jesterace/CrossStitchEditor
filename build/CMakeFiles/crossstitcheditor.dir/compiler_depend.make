@@ -289,6 +289,7 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
   /usr/include/locale.h \
   /usr/include/math.h \
   /usr/include/pthread.h \
+  /usr/include/qt6/QtCore/QString \
   /usr/include/qt6/QtCore/q17memory.h \
   /usr/include/qt6/QtCore/q20algorithm.h \
   /usr/include/qt6/QtCore/q20bit.h \
@@ -562,6 +563,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/bits/waitflags.h \
   /usr/include/bits/waitstatus.h \
   /usr/include/bits/wchar.h \
+  /usr/include/bits/wctype-wchar.h \
   /usr/include/bits/wordsize.h \
   /usr/include/bits/xopen_lim.h \
   /usr/include/c++/16.1.1/algorithm \
@@ -577,11 +579,14 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/bits/allocator.h \
   /usr/include/c++/16.1.1/bits/atomic_base.h \
   /usr/include/c++/16.1.1/bits/atomic_lockfree_defines.h \
+  /usr/include/c++/16.1.1/bits/basic_ios.h \
+  /usr/include/c++/16.1.1/bits/basic_ios.tcc \
   /usr/include/c++/16.1.1/bits/basic_string.h \
   /usr/include/c++/16.1.1/bits/basic_string.tcc \
   /usr/include/c++/16.1.1/bits/char_traits.h \
   /usr/include/c++/16.1.1/bits/charconv.h \
   /usr/include/c++/16.1.1/bits/chrono.h \
+  /usr/include/c++/16.1.1/bits/codecvt.h \
   /usr/include/c++/16.1.1/bits/concept_check.h \
   /usr/include/c++/16.1.1/bits/cpp_type_traits.h \
   /usr/include/c++/16.1.1/bits/cxxabi_forced.h \
@@ -591,6 +596,10 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/bits/exception.h \
   /usr/include/c++/16.1.1/bits/exception_defines.h \
   /usr/include/c++/16.1.1/bits/exception_ptr.h \
+  /usr/include/c++/16.1.1/bits/fs_dir.h \
+  /usr/include/c++/16.1.1/bits/fs_fwd.h \
+  /usr/include/c++/16.1.1/bits/fs_ops.h \
+  /usr/include/c++/16.1.1/bits/fs_path.h \
   /usr/include/c++/16.1.1/bits/functexcept.h \
   /usr/include/c++/16.1.1/bits/functional_hash.h \
   /usr/include/c++/16.1.1/bits/hash_bytes.h \
@@ -598,9 +607,15 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/bits/hashtable_policy.h \
   /usr/include/c++/16.1.1/bits/invoke.h \
   /usr/include/c++/16.1.1/bits/ios_base.h \
+  /usr/include/c++/16.1.1/bits/istream.tcc \
   /usr/include/c++/16.1.1/bits/list.tcc \
   /usr/include/c++/16.1.1/bits/locale_classes.h \
   /usr/include/c++/16.1.1/bits/locale_classes.tcc \
+  /usr/include/c++/16.1.1/bits/locale_conv.h \
+  /usr/include/c++/16.1.1/bits/locale_facets.h \
+  /usr/include/c++/16.1.1/bits/locale_facets.tcc \
+  /usr/include/c++/16.1.1/bits/locale_facets_nonio.h \
+  /usr/include/c++/16.1.1/bits/locale_facets_nonio.tcc \
   /usr/include/c++/16.1.1/bits/localefwd.h \
   /usr/include/c++/16.1.1/bits/memory_resource.h \
   /usr/include/c++/16.1.1/bits/memoryfwd.h \
@@ -611,11 +626,15 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/bits/new_except.h \
   /usr/include/c++/16.1.1/bits/new_throw.h \
   /usr/include/c++/16.1.1/bits/node_handle.h \
+  /usr/include/c++/16.1.1/bits/ostream.h \
+  /usr/include/c++/16.1.1/bits/ostream.tcc \
   /usr/include/c++/16.1.1/bits/ostream_insert.h \
+  /usr/include/c++/16.1.1/bits/ostream_print.h \
   /usr/include/c++/16.1.1/bits/parse_numbers.h \
   /usr/include/c++/16.1.1/bits/postypes.h \
   /usr/include/c++/16.1.1/bits/predefined_ops.h \
   /usr/include/c++/16.1.1/bits/ptr_traits.h \
+  /usr/include/c++/16.1.1/bits/quoted_string.h \
   /usr/include/c++/16.1.1/bits/range_access.h \
   /usr/include/c++/16.1.1/bits/refwrap.h \
   /usr/include/c++/16.1.1/bits/requires_hosted.h \
@@ -623,6 +642,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/bits/shared_ptr_atomic.h \
   /usr/include/c++/16.1.1/bits/shared_ptr_base.h \
   /usr/include/c++/16.1.1/bits/specfun.h \
+  /usr/include/c++/16.1.1/bits/sstream.tcc \
   /usr/include/c++/16.1.1/bits/std_abs.h \
   /usr/include/c++/16.1.1/bits/std_function.h \
   /usr/include/c++/16.1.1/bits/stdexcept_except.h \
@@ -671,6 +691,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/climits \
   /usr/include/c++/16.1.1/clocale \
   /usr/include/c++/16.1.1/cmath \
+  /usr/include/c++/16.1.1/codecvt \
   /usr/include/c++/16.1.1/compare \
   /usr/include/c++/16.1.1/concepts \
   /usr/include/c++/16.1.1/cstddef \
@@ -680,6 +701,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/cstring \
   /usr/include/c++/16.1.1/ctime \
   /usr/include/c++/16.1.1/cwchar \
+  /usr/include/c++/16.1.1/cwctype \
   /usr/include/c++/16.1.1/debug/assertions.h \
   /usr/include/c++/16.1.1/debug/debug.h \
   /usr/include/c++/16.1.1/exception \
@@ -690,17 +712,23 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/ext/numeric_traits.h \
   /usr/include/c++/16.1.1/ext/string_conversions.h \
   /usr/include/c++/16.1.1/ext/type_traits.h \
+  /usr/include/c++/16.1.1/filesystem \
   /usr/include/c++/16.1.1/functional \
   /usr/include/c++/16.1.1/initializer_list \
+  /usr/include/c++/16.1.1/iomanip \
+  /usr/include/c++/16.1.1/ios \
   /usr/include/c++/16.1.1/iosfwd \
+  /usr/include/c++/16.1.1/istream \
   /usr/include/c++/16.1.1/iterator \
   /usr/include/c++/16.1.1/limits \
   /usr/include/c++/16.1.1/list \
+  /usr/include/c++/16.1.1/locale \
   /usr/include/c++/16.1.1/map \
   /usr/include/c++/16.1.1/memory \
   /usr/include/c++/16.1.1/new \
   /usr/include/c++/16.1.1/numeric \
   /usr/include/c++/16.1.1/optional \
+  /usr/include/c++/16.1.1/ostream \
   /usr/include/c++/16.1.1/pstl/execution_defs.h \
   /usr/include/c++/16.1.1/pstl/glue_algorithm_defs.h \
   /usr/include/c++/16.1.1/pstl/glue_memory_defs.h \
@@ -708,6 +736,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/pstl/pstl_config.h \
   /usr/include/c++/16.1.1/ratio \
   /usr/include/c++/16.1.1/set \
+  /usr/include/c++/16.1.1/sstream \
   /usr/include/c++/16.1.1/stdexcept \
   /usr/include/c++/16.1.1/stdlib.h \
   /usr/include/c++/16.1.1/streambuf \
@@ -740,10 +769,14 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/c++config.h \
   /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/c++locale.h \
   /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/cpu_defines.h \
+  /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/ctype_base.h \
+  /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/ctype_inline.h \
   /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/error_constants.h \
   /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/gthr-default.h \
   /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/gthr.h \
+  /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/messages_members.h \
   /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/os_defines.h \
+  /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/time_members.h \
   /usr/include/ctype.h \
   /usr/include/endian.h \
   /usr/include/errno.h \
@@ -751,6 +784,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/features.h \
   /usr/include/gnu/stubs-64.h \
   /usr/include/gnu/stubs.h \
+  /usr/include/libintl.h \
   /usr/include/limits.h \
   /usr/include/linux/errno.h \
   /usr/include/linux/limits.h \
@@ -761,6 +795,10 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/locale.h \
   /usr/include/math.h \
   /usr/include/pthread.h \
+  /usr/include/qt6/QtCore/QFile \
+  /usr/include/qt6/QtCore/QJsonDocument \
+  /usr/include/qt6/QtCore/QJsonObject \
+  /usr/include/qt6/QtCore/QString \
   /usr/include/qt6/QtCore/QVector \
   /usr/include/qt6/QtCore/q17memory.h \
   /usr/include/qt6/QtCore/q20bit.h \
@@ -786,6 +824,9 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtCore/qbytearrayalgorithms.h \
   /usr/include/qt6/QtCore/qbytearraylist.h \
   /usr/include/qt6/QtCore/qbytearrayview.h \
+  /usr/include/qt6/QtCore/qcalendar.h \
+  /usr/include/qt6/QtCore/qcborcommon.h \
+  /usr/include/qt6/QtCore/qcborvalue.h \
   /usr/include/qt6/QtCore/qchar.h \
   /usr/include/qt6/QtCore/qcheckedint_impl.h \
   /usr/include/qt6/QtCore/qcompare.h \
@@ -800,9 +841,15 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtCore/qcontiguouscache.h \
   /usr/include/qt6/QtCore/qdarwinhelpers.h \
   /usr/include/qt6/QtCore/qdatastream.h \
+  /usr/include/qt6/QtCore/qdatetime.h \
   /usr/include/qt6/QtCore/qdebug.h \
+  /usr/include/qt6/QtCore/qdir.h \
+  /usr/include/qt6/QtCore/qdirlisting.h \
   /usr/include/qt6/QtCore/qendian.h \
   /usr/include/qt6/QtCore/qexceptionhandling.h \
+  /usr/include/qt6/QtCore/qfile.h \
+  /usr/include/qt6/QtCore/qfiledevice.h \
+  /usr/include/qt6/QtCore/qfileinfo.h \
   /usr/include/qt6/QtCore/qflags.h \
   /usr/include/qt6/QtCore/qfloat16.h \
   /usr/include/qt6/QtCore/qforeach.h \
@@ -817,9 +864,14 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtCore/qiodevicebase.h \
   /usr/include/qt6/QtCore/qiterable.h \
   /usr/include/qt6/QtCore/qiterator.h \
+  /usr/include/qt6/QtCore/qjsondocument.h \
+  /usr/include/qt6/QtCore/qjsonobject.h \
+  /usr/include/qt6/QtCore/qjsonparseerror.h \
+  /usr/include/qt6/QtCore/qjsonvalue.h \
   /usr/include/qt6/QtCore/qlatin1stringview.h \
   /usr/include/qt6/QtCore/qline.h \
   /usr/include/qt6/QtCore/qlist.h \
+  /usr/include/qt6/QtCore/qlocale.h \
   /usr/include/qt6/QtCore/qlogging.h \
   /usr/include/qt6/QtCore/qmalloc.h \
   /usr/include/qt6/QtCore/qmap.h \
@@ -840,6 +892,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtCore/qprocessordetection.h \
   /usr/include/qt6/QtCore/qrect.h \
   /usr/include/qt6/QtCore/qrefcount.h \
+  /usr/include/qt6/QtCore/qregularexpression.h \
   /usr/include/qt6/QtCore/qscopedpointer.h \
   /usr/include/qt6/QtCore/qscopeguard.h \
   /usr/include/qt6/QtCore/qset.h \
@@ -875,6 +928,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtCore/qtenvironmentvariables.h \
   /usr/include/qt6/QtCore/qtextstream.h \
   /usr/include/qt6/QtCore/qtformat_impl.h \
+  /usr/include/qt6/QtCore/qtimezone.h \
   /usr/include/qt6/QtCore/qtmetamacros.h \
   /usr/include/qt6/QtCore/qtnoop.h \
   /usr/include/qt6/QtCore/qtpreprocessorsupport.h \
@@ -887,12 +941,14 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtCore/qtypes.h \
   /usr/include/qt6/QtCore/qurl.h \
   /usr/include/qt6/QtCore/qutf8stringview.h \
+  /usr/include/qt6/QtCore/quuid.h \
   /usr/include/qt6/QtCore/qvariant.h \
   /usr/include/qt6/QtCore/qvarlengtharray.h \
   /usr/include/qt6/QtCore/qvector.h \
   /usr/include/qt6/QtCore/qversiontagging.h \
   /usr/include/qt6/QtCore/qxptype_traits.h \
   /usr/include/qt6/QtCore/qyieldcpu.h \
+  /usr/include/qt6/QtGui/QAction \
   /usr/include/qt6/QtGui/QColor \
   /usr/include/qt6/QtGui/qaction.h \
   /usr/include/qt6/QtGui/qbitmap.h \
@@ -921,9 +977,12 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtGui/qtguiglobal.h \
   /usr/include/qt6/QtGui/qtransform.h \
   /usr/include/qt6/QtGui/qwindowdefs.h \
+  /usr/include/qt6/QtWidgets/QFileDialog \
   /usr/include/qt6/QtWidgets/QHBoxLayout \
   /usr/include/qt6/QtWidgets/QLabel \
   /usr/include/qt6/QtWidgets/QMainWindow \
+  /usr/include/qt6/QtWidgets/QMenuBar \
+  /usr/include/qt6/QtWidgets/QMessageBox \
   /usr/include/qt6/QtWidgets/QPushButton \
   /usr/include/qt6/QtWidgets/QScrollArea \
   /usr/include/qt6/QtWidgets/QStatusBar \
@@ -932,12 +991,18 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/qt6/QtWidgets/qabstractbutton.h \
   /usr/include/qt6/QtWidgets/qabstractscrollarea.h \
   /usr/include/qt6/QtWidgets/qboxlayout.h \
+  /usr/include/qt6/QtWidgets/qdialog.h \
+  /usr/include/qt6/QtWidgets/qdialogbuttonbox.h \
+  /usr/include/qt6/QtWidgets/qfiledialog.h \
   /usr/include/qt6/QtWidgets/qframe.h \
   /usr/include/qt6/QtWidgets/qgridlayout.h \
   /usr/include/qt6/QtWidgets/qlabel.h \
   /usr/include/qt6/QtWidgets/qlayout.h \
   /usr/include/qt6/QtWidgets/qlayoutitem.h \
   /usr/include/qt6/QtWidgets/qmainwindow.h \
+  /usr/include/qt6/QtWidgets/qmenu.h \
+  /usr/include/qt6/QtWidgets/qmenubar.h \
+  /usr/include/qt6/QtWidgets/qmessagebox.h \
   /usr/include/qt6/QtWidgets/qpushbutton.h \
   /usr/include/qt6/QtWidgets/qscrollarea.h \
   /usr/include/qt6/QtWidgets/qsizepolicy.h \
@@ -960,6 +1025,7 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o: /home/jared/Projects/Cros
   /usr/include/sys/types.h \
   /usr/include/time.h \
   /usr/include/wchar.h \
+  /usr/include/wctype.h \
   /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/limits.h \
   /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/stdarg.h \
   /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/stdbool.h \
@@ -1254,6 +1320,8 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o: /home/jared/Projects/Cr
   /usr/include/locale.h \
   /usr/include/math.h \
   /usr/include/pthread.h \
+  /usr/include/qt6/QtCore/QJsonArray \
+  /usr/include/qt6/QtCore/QJsonObject \
   /usr/include/qt6/QtCore/QList \
   /usr/include/qt6/QtCore/QObject \
   /usr/include/qt6/QtCore/QRect \
@@ -1286,6 +1354,9 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o: /home/jared/Projects/Cr
   /usr/include/qt6/QtCore/qbytearrayalgorithms.h \
   /usr/include/qt6/QtCore/qbytearraylist.h \
   /usr/include/qt6/QtCore/qbytearrayview.h \
+  /usr/include/qt6/QtCore/qcalendar.h \
+  /usr/include/qt6/QtCore/qcborcommon.h \
+  /usr/include/qt6/QtCore/qcborvalue.h \
   /usr/include/qt6/QtCore/qchar.h \
   /usr/include/qt6/QtCore/qcheckedint_impl.h \
   /usr/include/qt6/QtCore/qcompare.h \
@@ -1303,6 +1374,7 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o: /home/jared/Projects/Cr
   /usr/include/qt6/QtCore/qcoreevent.h \
   /usr/include/qt6/QtCore/qdarwinhelpers.h \
   /usr/include/qt6/QtCore/qdatastream.h \
+  /usr/include/qt6/QtCore/qdatetime.h \
   /usr/include/qt6/QtCore/qdeadlinetimer.h \
   /usr/include/qt6/QtCore/qdebug.h \
   /usr/include/qt6/QtCore/qendian.h \
@@ -1322,6 +1394,11 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o: /home/jared/Projects/Cr
   /usr/include/qt6/QtCore/qiodevicebase.h \
   /usr/include/qt6/QtCore/qiterable.h \
   /usr/include/qt6/QtCore/qiterator.h \
+  /usr/include/qt6/QtCore/qjsonarray.h \
+  /usr/include/qt6/QtCore/qjsondocument.h \
+  /usr/include/qt6/QtCore/qjsonobject.h \
+  /usr/include/qt6/QtCore/qjsonparseerror.h \
+  /usr/include/qt6/QtCore/qjsonvalue.h \
   /usr/include/qt6/QtCore/qlatin1stringview.h \
   /usr/include/qt6/QtCore/qline.h \
   /usr/include/qt6/QtCore/qlist.h \
@@ -1347,6 +1424,7 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o: /home/jared/Projects/Cr
   /usr/include/qt6/QtCore/qprocessordetection.h \
   /usr/include/qt6/QtCore/qrect.h \
   /usr/include/qt6/QtCore/qrefcount.h \
+  /usr/include/qt6/QtCore/qregularexpression.h \
   /usr/include/qt6/QtCore/qscopedpointer.h \
   /usr/include/qt6/QtCore/qscopeguard.h \
   /usr/include/qt6/QtCore/qset.h \
@@ -1394,6 +1472,7 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o: /home/jared/Projects/Cr
   /usr/include/qt6/QtCore/qtypes.h \
   /usr/include/qt6/QtCore/qurl.h \
   /usr/include/qt6/QtCore/qutf8stringview.h \
+  /usr/include/qt6/QtCore/quuid.h \
   /usr/include/qt6/QtCore/qvariant.h \
   /usr/include/qt6/QtCore/qvarlengtharray.h \
   /usr/include/qt6/QtCore/qvector.h \
@@ -1757,6 +1836,7 @@ CMakeFiles/crossstitcheditor.dir/src/main.cpp.o: /home/jared/Projects/CrossStitc
   /usr/include/locale.h \
   /usr/include/math.h \
   /usr/include/pthread.h \
+  /usr/include/qt6/QtCore/QString \
   /usr/include/qt6/QtCore/q17memory.h \
   /usr/include/qt6/QtCore/q20bit.h \
   /usr/include/qt6/QtCore/q20functional.h \
@@ -2032,10 +2112,6 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/lib32/libpcre2-8.so.0:
 
-/usr/lib32/libgomp.so.1:
-
-/usr/lib32/libbz2.so.1.0:
-
 /usr/lib32/libXau.so.6:
 
 /usr/lib32/libGLdispatch.so.0:
@@ -2068,17 +2144,11 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/lib/libdouble-conversion.so.3:
 
-/usr/lib/libdbus-1.so.3:
-
-/usr/lib/libc_nonshared.a:
-
 /usr/lib/libbz2.so.1.0:
 
 /usr/lib/libbrotlidec.so.1:
 
 /usr/lib/libbrotlicommon.so.1:
-
-/usr/lib/libb2.so.1:
 
 /usr/lib/libX11.so.6:
 
@@ -2104,9 +2174,101 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/lib/libgcc_s.so.1:
 
+/usr/lib/libgcc_s.so:
+
+/usr/lib/libatomic_asneeded.so:
+
+/usr/lib/libatomic.so:
+
+/usr/lib32/libexpat.so.1:
+
+/usr/lib/crti.o:
+
+/usr/lib/Scrt1.o:
+
+/usr/include/qt6/QtWidgets/qapplication.h:
+
+/usr/include/qt6/QtWidgets/QApplication:
+
+/home/jared/Projects/CrossStitchEditor/src/main.cpp:
+
+/usr/include/qt6/QtGui/qtextoption.h:
+
+/usr/include/qt6/QtGui/qscreen_platform.h:
+
+/usr/include/qt6/QtGui/qscreen.h:
+
+/usr/include/qt6/QtGui/qpen.h:
+
+/usr/include/qt6/QtGui/qpainter.h:
+
+/usr/include/qt6/QtGui/QTransform:
+
+/usr/include/qt6/QtGui/QPainter:
+
+/usr/include/qt6/QtGui/QPaintEvent:
+
+/usr/include/qt6/QtGui/QMouseEvent:
+
+/usr/include/qt6/QtCore/qnativeinterface.h:
+
+/usr/include/qt6/QtCore/qcoreapplication.h:
+
+/usr/include/qt6/QtCore/QSizeF:
+
+/usr/include/qt6/QtCore/QSize:
+
+/usr/include/qt6/QtCore/QRect:
+
+/usr/include/qt6/QtCore/QList:
+
+/usr/include/qt6/QtCore/QJsonArray:
+
+/home/jared/Projects/CrossStitchEditor/src/StitchCanvas.cpp:
+
+/usr/include/wctype.h:
+
+/usr/include/qt6/QtWidgets/qstatusbar.h:
+
+/usr/include/qt6/QtWidgets/qscrollarea.h:
+
+/usr/include/qt6/QtWidgets/qpushbutton.h:
+
+/usr/include/qt6/QtWidgets/qmenubar.h:
+
+/usr/include/qt6/QtWidgets/qlayoutitem.h:
+
+/usr/include/qt6/QtWidgets/qlayout.h:
+
+/usr/include/qt6/QtWidgets/qlabel.h:
+
+/usr/include/qt6/QtWidgets/qgridlayout.h:
+
+/usr/include/qt6/QtWidgets/qfiledialog.h:
+
+/usr/include/qt6/QtWidgets/qdialogbuttonbox.h:
+
+/usr/include/qt6/QtWidgets/qdialog.h:
+
+/usr/include/qt6/QtWidgets/qboxlayout.h:
+
+/usr/include/qt6/QtWidgets/qabstractscrollarea.h:
+
+/usr/include/qt6/QtWidgets/QWidget:
+
+/usr/include/qt6/QtWidgets/QStatusBar:
+
+/usr/include/qt6/QtWidgets/QScrollArea:
+
+/usr/include/qt6/QtGui/qinputdevice.h:
+
+/usr/include/c++/16.1.1/tuple:
+
 /usr/include/bits/types/__sigset_t.h:
 
-/usr/include/qt6/QtGui/qguiapplication_platform.h:
+/usr/include/qt6/QtGui/qguiapplication.h:
+
+/usr/include/c++/16.1.1/tr1/poly_laguerre.tcc:
 
 /usr/include/qt6/QtGui/qicon.h:
 
@@ -2119,6 +2281,14 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/c++/16.1.1/system_error:
 
 /usr/include/c++/16.1.1/string_view:
+
+/usr/lib/libdbus-1.so.3:
+
+/usr/include/qt6/QtCore/qdirlisting.h:
+
+/usr/lib/libc_nonshared.a:
+
+/usr/include/qt6/QtCore/qfiledevice.h:
 
 /usr/include/c++/16.1.1/ratio:
 
@@ -2161,8 +2331,6 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/c++/16.1.1/debug/assertions.h:
 
 /usr/include/c++/16.1.1/bits/specfun.h:
-
-/home/jared/Projects/CrossStitchEditor/src/StitchCanvas.cpp:
 
 /usr/include/c++/16.1.1/ctime:
 
@@ -2208,11 +2376,7 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/include/c++/16.1.1/cstddef:
 
-/usr/include/qt6/QtCore/qrefcount.h:
-
 /usr/include/qt6/QtCore/qtmocconstants.h:
-
-/usr/include/c++/16.1.1/bits/streambuf.tcc:
 
 /usr/include/c++/16.1.1/bits/stl_uninitialized.h:
 
@@ -2224,13 +2388,9 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/include/c++/16.1.1/bits/stl_relops.h:
 
-/usr/include/qt6/QtGui/qtextoption.h:
-
 /usr/include/c++/16.1.1/iosfwd:
 
 /usr/include/c++/16.1.1/bits/functexcept.h:
-
-/usr/include/qt6/QtWidgets/QScrollArea:
 
 /usr/include/c++/16.1.1/bits/stl_raw_storage_iter.h:
 
@@ -2241,6 +2401,8 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/qt6/QtCore/qcompare.h:
 
 /usr/include/c++/16.1.1/bits/stl_list.h:
+
+/usr/include/c++/16.1.1/bits/sstream.tcc:
 
 /usr/include/c++/16.1.1/cstdlib:
 
@@ -2276,6 +2438,10 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 
 /usr/include/qt6/QtCore/qcontainertools_impl.h:
 
+/usr/include/qt6/QtWidgets/qmenu.h:
+
+/usr/include/c++/16.1.1/sstream:
+
 /usr/include/c++/16.1.1/bits/predefined_ops.h:
 
 /usr/lib32/libbrotlicommon.so.1:
@@ -2289,8 +2455,6 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/c++/16.1.1/bits/move.h:
 
 /usr/include/c++/16.1.1/bits/cxxabi_forced.h:
-
-/usr/include/c++/16.1.1/tr1/beta_function.tcc:
 
 /usr/include/qt6/QtCore/qset.h:
 
@@ -2307,6 +2471,10 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/qt6/QtCore/qtaggedpointer.h:
 
 /usr/include/qt6/QtCore/qiodevice.h:
+
+/usr/include/qt6/QtGui/qeventpoint.h:
+
+/usr/include/c++/16.1.1/bits/stdexcept_throw.h:
 
 /usr/include/bits/endian.h:
 
@@ -2325,8 +2493,6 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/c++/16.1.1/bits/range_access.h:
 
 /usr/include/bits/types/struct_timeval.h:
-
-/usr/lib/libatomic_asneeded.so:
 
 /usr/include/bits/types/error_t.h:
 
@@ -2347,8 +2513,6 @@ CMakeFiles/crossstitcheditor.dir/src/StitchCanvas.cpp.o:
 /usr/include/c++/16.1.1/ext/type_traits.h:
 
 /usr/include/bits/setjmp.h:
-
-/usr/include/c++/16.1.1/bits/localefwd.h:
 
 /usr/include/bits/types/struct___jmp_buf_tag.h:
 
@@ -2372,13 +2536,9 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o:
 
 /usr/include/c++/16.1.1/bits/stl_multimap.h:
 
-/usr/include/bits/pthread_stack_min-dynamic.h:
-
 /usr/lib/libEGL.so.1:
 
 /usr/include/bits/posix1_lim.h:
-
-/usr/include/wchar.h:
 
 /usr/lib/libc.so.6:
 
@@ -2406,11 +2566,19 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o:
 
 /usr/include/bits/math-vector.h:
 
+/usr/include/qt6/QtCore/QObject:
+
+/usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/messages_members.h:
+
 /usr/include/c++/16.1.1/bits/new_allocator.h:
 
 /usr/include/ctype.h:
 
 /usr/include/c++/16.1.1/bits/locale_classes.tcc:
+
+/usr/lib/libb2.so.1:
+
+/usr/include/c++/16.1.1/bits/ostream_print.h:
 
 /usr/include/bits/select.h:
 
@@ -2436,13 +2604,17 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o:
 
 /usr/include/qt6/QtCore/qttypetraits.h:
 
-/usr/include/qt6/QtCore/qnativeinterface.h:
+/usr/include/qt6/QtCore/qcoreapplication_platform.h:
+
+/usr/include/c++/16.1.1/bits/invoke.h:
 
 /usr/include/c++/16.1.1/initializer_list:
 
 /usr/lib/libc.so:
 
 /usr/include/asm-generic/types.h:
+
+/usr/include/qt6/QtCore/qjsonobject.h:
 
 /usr/include/c++/16.1.1/memory:
 
@@ -2454,8 +2626,6 @@ CMakeFiles/crossstitcheditor.dir/src/MainWindow.cpp.o:
 
 /usr/include/bits/types/struct_FILE.h:
 
-/usr/include/c++/16.1.1/bits/stl_iterator.h:
-
 /usr/include/qt6/QtCore/qarraydataops.h:
 
 /usr/include/qt6/QtCore/qflags.h:
@@ -2466,6 +2636,10 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 
 /usr/include/c++/16.1.1/bits/chrono.h:
 
+/usr/include/qt6/QtCore/qfile.h:
+
+/usr/include/qt6/QtCore/qdir.h:
+
 /usr/include/bits/iscanonical.h:
 
 /usr/lib32/libicudata.so.78:
@@ -2474,7 +2648,11 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 
 /usr/include/qt6/QtCore/qdatastream.h:
 
-/usr/include/qt6/QtCore/qcoreapplication.h:
+/usr/include/qt6/QtCore/qdeadlinetimer.h:
+
+/usr/include/qt6/QtWidgets/QVBoxLayout:
+
+/usr/include/c++/16.1.1/bits/memory_resource.h:
 
 /usr/include/c++/16.1.1/bits/stl_iterator_base_funcs.h:
 
@@ -2492,8 +2670,6 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 
 /usr/include/c++/16.1.1/algorithm:
 
-/usr/lib/libgcc_s.so:
-
 /usr/include/c++/16.1.1/stdexcept:
 
 /usr/include/qt6/QtCore/q20algorithm.h:
@@ -2508,6 +2684,8 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 
 /usr/include/qt6/QtCore/qxptype_traits.h:
 
+/usr/include/qt6/QtCore/qdatetime.h:
+
 /usr/include/qt6/QtCore/qabstracteventdispatcher.h:
 
 /usr/include/qt6/QtWidgets/QHBoxLayout:
@@ -2520,9 +2698,9 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 
 /usr/include/bits/long-double.h:
 
-/usr/include/c++/16.1.1/bits/unordered_map.h:
-
 /usr/include/qt6/QtCore/qsharedpointer_impl.h:
+
+/usr/include/qt6/QtCore/qfileinfo.h:
 
 /usr/include/c++/16.1.1/bits/atomic_lockfree_defines.h:
 
@@ -2546,11 +2724,7 @@ CMakeFiles/crossstitcheditor.dir/crossstitcheditor_autogen/mocs_compilation.cpp.
 
 /usr/include/qt6/QtCore/qbytearray.h:
 
-/usr/include/qt6/QtWidgets/qapplication.h:
-
 /usr/include/bits/stdlib-float.h:
-
-/usr/include/qt6/QtGui/qtransform.h:
 
 /usr/include/bits/time64.h:
 
@@ -2566,19 +2740,21 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/stdbool.h:
 
-/usr/include/bits/cpu-set.h:
-
 /usr/include/bits/typesizes.h:
 
 /usr/include/c++/16.1.1/bits/stl_multiset.h:
 
 /usr/include/c++/16.1.1/bits/version.h:
 
-/usr/include/c++/16.1.1/bits/stl_construct.h:
-
 /usr/include/bits/libm-simd-decl-stubs.h:
 
 /usr/include/bits/endianness.h:
+
+/usr/include/c++/16.1.1/bits/unordered_map.h:
+
+/usr/include/libintl.h:
+
+/usr/include/qt6/QtWidgets/QMenuBar:
 
 /usr/include/bits/timex.h:
 
@@ -2604,6 +2780,8 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qtcoreexports.h:
 
+/usr/include/qt6/QtCore/qtimezone.h:
+
 /usr/include/c++/16.1.1/type_traits:
 
 /usr/include/bits/stdio_lim.h:
@@ -2626,10 +2804,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/c++/16.1.1/bits/cpp_type_traits.h:
 
-/usr/include/c++/16.1.1/bits/stl_numeric.h:
-
-/usr/include/bits/stdint-intn.h:
-
 /usr/include/c++/16.1.1/ext/string_conversions.h:
 
 /usr/include/c++/16.1.1/bits/unique_ptr.h:
@@ -2637,8 +2811,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/bits/mathcalls-macros.h:
 
 /usr/include/c++/16.1.1/bits/charconv.h:
-
-/usr/include/c++/16.1.1/bits/uses_allocator.h:
 
 /usr/include/linux/errno.h:
 
@@ -2656,8 +2828,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/q23utility.h:
 
-/usr/include/qt6/QtCore/QObject:
-
 /usr/include/c++/16.1.1/new:
 
 /usr/include/c++/16.1.1/pstl/execution_defs.h:
@@ -2668,17 +2838,17 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/bits/types/__locale_t.h:
 
-/usr/include/qt6/QtWidgets/qlayoutitem.h:
-
-/usr/include/c++/16.1.1/ext/concurrence.h:
-
 /usr/include/bits/types/locale_t.h:
+
+/usr/include/qt6/QtCore/QJsonDocument:
+
+/usr/include/qt6/QtGui/qpointingdevice.h:
+
+/usr/include/c++/16.1.1/tr1/ell_integral.tcc:
 
 /usr/include/c++/16.1.1/bits/stream_iterator.h:
 
 /usr/include/bits/types/sigset_t.h:
-
-/usr/include/qt6/QtWidgets/qgridlayout.h:
 
 /usr/include/qt6/QtCore/qconfig.h:
 
@@ -2687,6 +2857,8 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/qt6/QtCore/qshareddata_impl.h:
 
 /usr/include/bits/struct_rwlock.h:
+
+/usr/include/qt6/QtCore/qjsonvalue.h:
 
 /usr/include/bits/types/struct_itimerspec.h:
 
@@ -2698,7 +2870,9 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qcompilerdetection.h:
 
-/usr/include/qt6/QtGui/QTransform:
+/usr/include/qt6/QtGui/qtransform.h:
+
+/usr/include/qt6/QtCore/qcborcommon.h:
 
 /usr/include/c++/16.1.1/unordered_map:
 
@@ -2718,9 +2892,13 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qiterable.h:
 
-/usr/include/c++/16.1.1/tr1/poly_laguerre.tcc:
+/usr/include/qt6/QtCore/qeventloop.h:
 
-/usr/include/qt6/QtGui/qguiapplication.h:
+/usr/include/c++/16.1.1/bits/locale_classes.h:
+
+/usr/include/qt6/QtWidgets/qabstractbutton.h:
+
+/usr/include/bits/types/wint_t.h:
 
 /usr/lib/libxkbcommon.so.0:
 
@@ -2748,19 +2926,19 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/stdint.h:
 
+/usr/include/c++/16.1.1/bits/basic_ios.h:
+
 /usr/include/c++/16.1.1/cmath:
 
 /usr/include/c++/16.1.1/atomic:
 
 /usr/include/qt6/QtCore/qstring.h:
 
-/usr/lib32/libexpat.so.1:
-
-/usr/lib/crti.o:
-
 /usr/include/c++/16.1.1/backward/binders.h:
 
 /usr/include/c++/16.1.1/bits/allocator.h:
+
+/usr/include/qt6/QtCore/qjsonarray.h:
 
 /usr/include/c++/16.1.1/bits/algorithmfwd.h:
 
@@ -2782,8 +2960,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/c++/16.1.1/tr1/poly_hermite.tcc:
 
-/usr/include/qt6/QtGui/qscreen.h:
-
 /usr/include/c++/16.1.1/bits/exception.h:
 
 /usr/include/qt6/QtCore/qgenericatomic.h:
@@ -2791,6 +2967,10 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/bits/types/struct_tm.h:
 
 /usr/include/c++/16.1.1/bits/hash_bytes.h:
+
+/usr/include/c++/16.1.1/bits/stl_iterator.h:
+
+/usr/include/qt6/QtGui/QAction:
 
 /usr/include/c++/16.1.1/bits/hashtable_policy.h:
 
@@ -2806,6 +2986,14 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/c++/16.1.1/bits/list.tcc:
 
+/usr/include/bits/pthread_stack_min-dynamic.h:
+
+/usr/include/c++/16.1.1/bits/ostream.h:
+
+/usr/include/qt6/QtGui/qvector2d.h:
+
+/usr/include/bits/types/__fpos_t.h:
+
 /usr/include/bits/types/clock_t.h:
 
 /usr/include/c++/16.1.1/utility:
@@ -2819,10 +3007,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/c++allocator.h:
 
 /usr/include/qt6/QtWidgets/qtwidgetsexports.h:
-
-/usr/include/c++/16.1.1/bits/stdexcept_throw.h:
-
-/usr/include/qt6/QtGui/qeventpoint.h:
 
 /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/c++config.h:
 
@@ -2846,13 +3030,17 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qtversionchecks.h:
 
-/usr/include/qt6/QtCore/qatomic.h:
+/usr/include/qt6/QtWidgets/qmessagebox.h:
 
-/usr/include/c++/16.1.1/optional:
+/usr/include/qt6/QtCore/qatomic.h:
 
 /usr/lib/crtn.o:
 
+/usr/include/c++/16.1.1/optional:
+
 /usr/include/linux/limits.h:
+
+/usr/include/c++/16.1.1/bits/codecvt.h:
 
 /usr/include/linux/sched/types.h:
 
@@ -2868,13 +3056,21 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtWidgets/qwidget.h:
 
+/usr/include/c++/16.1.1/tr1/beta_function.tcc:
+
+/usr/include/qt6/QtCore/QString:
+
+/usr/lib/libsystemd.so.0:
+
+/usr/include/c++/16.1.1/numeric:
+
+/usr/include/qt6/QtCore/qfunctionpointer.h:
+
 /usr/include/qt6/QtCore/q20functional.h:
 
 /usr/include/features.h:
 
 /usr/include/qt6/QtCore/q20iterator.h:
-
-/usr/include/qt6/QtWidgets/qboxlayout.h:
 
 /usr/include/qt6/QtCore/q20memory.h:
 
@@ -2898,11 +3094,13 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qbytearraylist.h:
 
-/usr/include/qt6/QtCore/qbytearrayview.h:
+/usr/include/qt6/QtCore/qjsondocument.h:
 
 /usr/include/qt6/QtCore/qchar.h:
 
 /usr/include/qt6/QtCore/qcomparehelpers.h:
+
+/usr/include/c++/16.1.1/bits/fs_ops.h:
 
 /usr/include/qt6/QtCore/qcontainerfwd.h:
 
@@ -2918,15 +3116,7 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qforeach.h:
 
-/usr/lib/libsystemd.so.0:
-
-/usr/include/c++/16.1.1/numeric:
-
-/usr/include/qt6/QtCore/qfunctionpointer.h:
-
 /usr/include/qt6/QtCore/qglobal.h:
-
-/usr/include/qt6/QtGui/QMouseEvent:
 
 /usr/include/qt6/QtCore/qhashfunctions.h:
 
@@ -2946,8 +3136,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtGui/qrgba64.h:
 
-/usr/include/qt6/QtGui/qpen.h:
-
 /usr/include/qt6/QtCore/qmap.h:
 
 /usr/include/qt6/QtCore/qmargins.h:
@@ -2955,8 +3143,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/qt6/QtCore/qmetacontainer.h:
 
 /usr/include/qt6/QtCore/qmetatype.h:
-
-/usr/include/qt6/QtWidgets/QWidget:
 
 /usr/include/qt6/QtCore/qnamespace.h:
 
@@ -2976,8 +3162,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qscopeguard.h:
 
-/usr/include/qt6/QtWidgets/QApplication:
-
 /usr/include/qt6/QtCore/qshareddata.h:
 
 /usr/include/qt6/QtCore/qsharedpointer.h:
@@ -2990,15 +3174,13 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qtnoop.h:
 
-/usr/include/c++/16.1.1/tuple:
-
-/usr/include/qt6/QtGui/qinputdevice.h:
-
 /usr/include/qt6/QtCore/qspan.h:
 
 /usr/include/c++/16.1.1/array:
 
 /usr/include/c++/16.1.1/bits/stl_bvector.h:
+
+/usr/include/qt6/QtCore/qregularexpression.h:
 
 /usr/include/qt6/QtCore/qstringconverter.h:
 
@@ -3016,11 +3198,21 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qstringview.h:
 
+/usr/include/wchar.h:
+
+/usr/include/c++/16.1.1/bits/locale_conv.h:
+
+/usr/include/qt6/QtCore/qrefcount.h:
+
+/usr/include/qt6/QtCore/qcalendar.h:
+
 /usr/include/qt6/QtCore/qswap.h:
 
 /usr/include/qt6/QtCore/qsysinfo.h:
 
-/usr/lib/libatomic.so:
+/usr/include/c++/16.1.1/bits/localefwd.h:
+
+/usr/include/qt6/QtWidgets/QMessageBox:
 
 /usr/lib/libXdmcp.so.6:
 
@@ -3034,9 +3226,11 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtCore/qtcore-config.h:
 
-/usr/include/qt6/QtCore/qtcoreglobal.h:
+/usr/lib32/libbz2.so.1.0:
 
-/usr/include/qt6/QtGui/qpainter.h:
+/usr/include/qt6/QtCore/qjsonparseerror.h:
+
+/usr/include/qt6/QtCore/qtcoreglobal.h:
 
 /usr/lib/libpcre2-16.so.0:
 
@@ -3047,8 +3241,6 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/qt6/QtCore/qtdeprecationmarkers.h:
 
 /usr/include/qt6/QtCore/qtformat_impl.h:
-
-/usr/include/qt6/QtCore/QSize:
 
 /usr/include/qt6/QtCore/qtmetamacros.h:
 
@@ -3064,6 +3256,8 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/c++/16.1.1/bits/stl_iterator_base_types.h:
 
+/usr/include/c++/16.1.1/bits/locale_facets_nonio.h:
+
 /usr/include/qt6/QtCore/qtypeinfo.h:
 
 /usr/include/qt6/QtGui/qpalette.h:
@@ -3073,6 +3267,10 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/bits/libc-header-start.h:
 
 /usr/include/qt6/QtCore/qtresource.h:
+
+/usr/include/c++/16.1.1/bits/stl_construct.h:
+
+/usr/include/c++/16.1.1/bits/locale_facets.tcc:
 
 /usr/include/qt6/QtCore/qttranslation.h:
 
@@ -3088,6 +3286,8 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtGui/qwindowdefs.h:
 
+/usr/include/c++/16.1.1/ostream:
+
 /usr/include/qt6/QtCore/qvarlengtharray.h:
 
 /usr/include/qt6/QtCore/qyieldcpu.h:
@@ -3098,13 +3298,15 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtGui/qbrush.h:
 
-/usr/include/qt6/QtGui/qcursor.h:
-
 /usr/include/qt6/QtGui/qfontmetrics.h:
 
 /usr/include/qt6/QtCore/qbasictimer.h:
 
 /usr/include/qt6/QtGui/qfontvariableaxis.h:
+
+/usr/include/c++/16.1.1/bits/uses_allocator.h:
+
+/usr/include/qt6/QtCore/qcborvalue.h:
 
 /usr/include/qt6/QtGui/qpaintdevice.h:
 
@@ -3118,6 +3320,10 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/include/qt6/QtGui/qrgb.h:
 
+/usr/include/c++/16.1.1/ext/concurrence.h:
+
+/usr/include/qt6/QtWidgets/QFileDialog:
+
 /usr/include/qt6/QtGui/qtgui-config.h:
 
 /usr/include/qt6/QtGui/qtguiexports.h:
@@ -3127,6 +3333,18 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 /usr/include/qt6/QtGui/qtguiglobal.h:
 
 /usr/include/qt6/QtWidgets/QMainWindow:
+
+/usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/ctype_inline.h:
+
+/usr/include/qt6/QtGui/qevent.h:
+
+/usr/include/bits/floatn-common.h:
+
+/usr/include/qt6/QtWidgets/qtabwidget.h:
+
+/usr/include/bits/cpu-set.h:
+
+/usr/include/c++/16.1.1/bits/basic_ios.tcc:
 
 /usr/include/qt6/QtWidgets/qtwidgetsglobal.h:
 
@@ -3158,76 +3376,70 @@ crossstitcheditor_autogen/mocs_compilation.cpp:
 
 /usr/lib/gcc/x86_64-pc-linux-gnu/16.1.1/include/syslimits.h:
 
-/usr/include/c++/16.1.1/bits/invoke.h:
+/usr/include/c++/16.1.1/bits/stl_numeric.h:
 
-/usr/include/qt6/QtCore/qcoreapplication_platform.h:
+/usr/include/bits/stdint-intn.h:
+
+/usr/include/bits/wctype-wchar.h:
+
+/usr/include/c++/16.1.1/bits/fs_dir.h:
+
+/usr/include/c++/16.1.1/bits/fs_path.h:
+
+/usr/include/qt6/QtCore/qbytearrayview.h:
+
+/usr/include/c++/16.1.1/bits/istream.tcc:
+
+/usr/include/qt6/QtGui/qguiapplication_platform.h:
+
+/usr/include/c++/16.1.1/bits/locale_facets.h:
+
+/usr/include/c++/16.1.1/bits/fs_fwd.h:
+
+/usr/include/c++/16.1.1/bits/locale_facets_nonio.tcc:
+
+/usr/include/c++/16.1.1/bits/ostream.tcc:
+
+/usr/include/c++/16.1.1/bits/quoted_string.h:
+
+/usr/include/c++/16.1.1/bits/streambuf.tcc:
+
+/usr/include/c++/16.1.1/codecvt:
+
+/usr/include/c++/16.1.1/cwctype:
+
+/usr/include/c++/16.1.1/filesystem:
+
+/usr/include/c++/16.1.1/iomanip:
+
+/usr/include/qt6/QtGui/qcursor.h:
+
+/usr/include/c++/16.1.1/ios:
+
+/usr/include/c++/16.1.1/istream:
+
+/usr/lib32/libgomp.so.1:
+
+/usr/include/c++/16.1.1/locale:
+
+/usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/ctype_base.h:
+
+/usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/time_members.h:
+
+/usr/include/qt6/QtCore/QFile:
+
+/usr/include/qt6/QtCore/QJsonObject:
+
+/usr/include/time.h:
+
+/usr/include/qt6/QtCore/qlocale.h:
 
 /usr/include/qt6/QtCore/qurl.h:
+
+/usr/include/qt6/QtCore/quuid.h:
 
 /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/gthr.h:
 
 /usr/include/qt6/QtCore/qvector.h:
 
 /usr/include/qt6/QtWidgets/QPushButton:
-
-/usr/include/qt6/QtWidgets/QStatusBar:
-
-/usr/include/bits/types/wint_t.h:
-
-/usr/include/qt6/QtWidgets/qabstractbutton.h:
-
-/usr/include/qt6/QtCore/QRect:
-
-/usr/include/qt6/QtWidgets/qabstractscrollarea.h:
-
-/usr/include/qt6/QtCore/QList:
-
-/usr/include/qt6/QtWidgets/qlabel.h:
-
-/usr/include/qt6/QtWidgets/qlayout.h:
-
-/usr/include/qt6/QtWidgets/qpushbutton.h:
-
-/usr/include/qt6/QtWidgets/qscrollarea.h:
-
-/usr/include/qt6/QtWidgets/qstatusbar.h:
-
-/usr/include/qt6/QtCore/QSizeF:
-
-/usr/include/qt6/QtWidgets/QVBoxLayout:
-
-/usr/include/c++/16.1.1/bits/memory_resource.h:
-
-/usr/include/qt6/QtCore/qdeadlinetimer.h:
-
-/usr/include/c++/16.1.1/bits/locale_classes.h:
-
-/usr/include/qt6/QtCore/qeventloop.h:
-
-/usr/include/time.h:
-
-/usr/include/qt6/QtCore/qlocale.h:
-
-/usr/include/qt6/QtGui/QPaintEvent:
-
-/usr/include/qt6/QtGui/QPainter:
-
-/usr/include/bits/floatn-common.h:
-
-/usr/include/qt6/QtWidgets/qtabwidget.h:
-
-/usr/include/qt6/QtGui/qevent.h:
-
-/usr/include/c++/16.1.1/tr1/ell_integral.tcc:
-
-/usr/include/qt6/QtGui/qpointingdevice.h:
-
-/usr/include/qt6/QtGui/qscreen_platform.h:
-
-/usr/include/bits/types/__fpos_t.h:
-
-/usr/include/qt6/QtGui/qvector2d.h:
-
-/home/jared/Projects/CrossStitchEditor/src/main.cpp:
-
-/usr/lib/Scrt1.o:

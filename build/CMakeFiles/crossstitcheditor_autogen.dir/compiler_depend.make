@@ -281,6 +281,7 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
   /usr/include/linux/types.h \
   /usr/include/locale.h \
   /usr/include/pthread.h \
+  /usr/include/qt6/QtCore/QString \
   /usr/include/qt6/QtCore/q17memory.h \
   /usr/include/qt6/QtCore/q20bit.h \
   /usr/include/qt6/QtCore/q20functional.h \
@@ -1308,6 +1309,8 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 
 /usr/lib/cmake/Qt6Gui/Qt6DmaBufServerBufferPluginAdditionalTargetInfo.cmake:
 
+/usr/lib/cmake/Qt6DBusTools/Qt6DBusToolsTargets.cmake:
+
 /usr/include/c++/16.1.1/x86_64-pc-linux-gnu/bits/atomic_word.h:
 
 /usr/include/c++/16.1.1/utility:
@@ -1317,10 +1320,6 @@ crossstitcheditor_autogen/timestamp: /home/jared/Projects/CrossStitchEditor/CMak
 /usr/include/bits/types/__sigset_t.h:
 
 /usr/include/qt6/QtGui/qicon.h:
-
-/usr/lib/cmake/Qt6Gui/Qt6QIbusPlatformInputContextPluginAdditionalTargetInfo.cmake:
-
-/usr/include/c++/16.1.1/tr1/beta_function.tcc:
 
 /usr/include/qt6/QtCore/qset.h:
 
@@ -2168,6 +2167,18 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 
 /usr/include/pthread.h:
 
+/usr/lib/cmake/Qt6Gui/Qt6QIbusPlatformInputContextPluginAdditionalTargetInfo.cmake:
+
+/usr/include/c++/16.1.1/tr1/beta_function.tcc:
+
+/usr/include/qt6/QtCore/QString:
+
+/usr/include/c++/16.1.1/numeric:
+
+/usr/include/qt6/QtCore/qfunctionpointer.h:
+
+/usr/lib/cmake/Qt6CoreTools/Qt6CoreToolsConfigVersionImpl.cmake:
+
 /usr/lib/cmake/Qt6Gui/Qt6QEvdevKeyboardPluginConfig.cmake:
 
 /usr/include/qt6/QtCore/q20functional.h:
@@ -2253,12 +2264,6 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 /usr/share/cmake/Modules/FindThreads.cmake:
 
 /usr/include/qt6/QtCore/qforeach.h:
-
-/usr/include/c++/16.1.1/numeric:
-
-/usr/include/qt6/QtCore/qfunctionpointer.h:
-
-/usr/lib/cmake/Qt6CoreTools/Qt6CoreToolsConfigVersionImpl.cmake:
 
 /usr/include/qt6/QtCore/qglobal.h:
 
@@ -2537,8 +2542,6 @@ CMakeFiles/4.3.3/CMakeCXXCompiler.cmake:
 /usr/lib/cmake/Qt6Gui/Qt6QXcbEglIntegrationPluginAdditionalTargetInfo.cmake:
 
 /usr/lib/cmake/Qt6/Qt6ConfigExtras.cmake:
-
-/usr/lib/cmake/Qt6DBusTools/Qt6DBusToolsTargets.cmake:
 
 /usr/include/qt6/QtCore/qconfig.h:
 

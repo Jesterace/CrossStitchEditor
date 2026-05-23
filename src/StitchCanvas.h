@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QJsonObject>
 #include <QVector>
 #include <QWidget>
 
@@ -10,6 +11,10 @@ public:
     explicit StitchCanvas(QWidget *parent = nullptr);
 
     void setCurrentColor(const QColor &color);
+    void clearPattern();
+
+    QJsonObject toJson() const;
+    bool fromJson(const QJsonObject &object);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -24,4 +29,5 @@ private:
     QVector<QColor> m_cells;
 
     int cellIndex(int x, int y) const;
+    void updateCanvasSize();
 };
