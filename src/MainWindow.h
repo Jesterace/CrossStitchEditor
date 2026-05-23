@@ -33,6 +33,7 @@ private:
     void selectPaletteEntry(int index);
     void openAddColorDialog();
     void addOrSelectColor(const QString &code, const QString &name, const QString &hex);
+    void removeSelectedColor();
     void resetProjectPalette();
     void rebuildPaletteSwatches();
     void rebuildLegend();
@@ -64,6 +65,7 @@ private:
     QLabel *m_selectedNameValue = nullptr;
     QLabel *m_selectedSymbolValue = nullptr;
     QPushButton *m_addColorButton = nullptr;
+    QPushButton *m_removeColorButton = nullptr;
     QString m_currentFilePath;
     QString m_selectedColorText;
     QString m_selectedToolName = "Pencil";

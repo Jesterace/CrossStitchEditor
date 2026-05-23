@@ -80,6 +80,7 @@ void StitchCanvas::clearPattern()
 {
     m_cells.fill(QColor());
     update();
+    emit cellsChanged();
 }
 
 void StitchCanvas::resizePattern(int width, int height)
@@ -96,13 +97,70 @@ void StitchCanvas::resizePattern(int width, int height)
     updateCanvasSize();
     updateGeometry();
     update();
+    emit cellsChanged();
+}
+
+int StitchCanvas::stitchCountForColor(const QColor &color) const
+{
+    if (!color.isValid()) {
+        return 0;
+    }
+
+    const QString targetHex = color.name(QColor::HexRgb).toLower();
+    int count = 0;
+
+    for (const QColor &cellColor : m_cells) {
+        if (!isEmptyCell(cellColor) && cellColor.name(QColor::HexRgb).toLower() == targetHex) {
+            ++count;
+        }
+    }
+
+    return count;
+}
+
+QHash<QString, int> StitchCanvas::stitchCountsByColorHex() const
+{
+    QHash<QString, int> counts;
+
+    for (const QColor &cellColor : m_cells) {
+        if (isEmptyCell(cellColor)) {
+            continue;
+        }
+
+        const QString hex = cellColor.name(QColor::HexRgb).toLower();
+        counts[hex] += 1;
+    }
+
+    return counts;
+}
+
+void StitchCanvas::clearColor(const QColor &color)
+{
+    if (!color.isValid()) {
+        return;
+    }
+
+    const QString targetHex = color.name(QColor::HexRgb).toLower();
+    bool changed = false;
+
+    for (QColor &cellColor : m_cells) {
+        if (!isEmptyCell(cellColor) && cellColor.name(QColor::HexRgb).toLower() == targetHex) {
+            cellColor = QColor();
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        update();
+        emit cellsChanged();
+    }
 }
 
 QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.9.00";
+    object["version"] = "0.10.00-dev";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
@@ -162,6 +220,7 @@ bool StitchCanvas::fromJson(const QJsonObject &object)
     }
 
     update();
+    emit cellsChanged();
 
     return true;
 }
@@ -390,6 +449,7 @@ void StitchCanvas::mousePressEvent(QMouseEvent *event)
 
     if (changed) {
         update();
+        emit cellsChanged();
     }
 }
 
@@ -428,6 +488,7 @@ void StitchCanvas::mouseMoveEvent(QMouseEvent *event)
 
     if (changed) {
         update();
+        emit cellsChanged();
     }
 }
 

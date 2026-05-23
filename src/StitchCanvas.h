@@ -10,6 +10,8 @@
 
 class StitchCanvas : public QWidget
 {
+    Q_OBJECT
+
 public:
     enum class Tool {
         Pencil,
@@ -25,9 +27,15 @@ public:
     void setColorSymbols(const QHash<QString, QString> &colorSymbols);
     void clearPattern();
     void resizePattern(int width, int height);
+    int stitchCountForColor(const QColor &color) const;
+    QHash<QString, int> stitchCountsByColorHex() const;
+    void clearColor(const QColor &color);
 
     QJsonObject toJson() const;
     bool fromJson(const QJsonObject &object);
+
+signals:
+    void cellsChanged();
 
 protected:
     void paintEvent(QPaintEvent *event) override;

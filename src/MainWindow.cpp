@@ -42,8 +42,8 @@ namespace {
 constexpr int DefaultPatternSize = 32;
 constexpr int MaxPatternSize = 300;
 constexpr int SwatchColumns = 5;
-constexpr const char *AppVersion = "0.9.00";
-constexpr const char *AppTitle = "CrossStitchEditor v0.9.00";
+constexpr const char *AppVersion = "0.10.00-dev";
+constexpr const char *AppTitle = "CrossStitchEditor v0.10.00-dev";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -177,11 +177,20 @@ QString selectedPreviewStyle(const ProjectPaletteEntry &entry)
     ).arg(entry.hex, chartTextColor(color));
 }
 
-QString legendSwatchStyle(const ProjectPaletteEntry &entry)
+QString legendChartStyle(const ProjectPaletteEntry &entry)
 {
+    const QColor color(entry.hex);
+
     return QString(
-        "QLabel { background-color: %1; border: 1px solid #6b7280; border-radius: 2px; }"
-    ).arg(entry.hex);
+        "QLabel {"
+        " background-color: %1;"
+        " color: %2;"
+        " border: 1px solid #6b7280;"
+        " border-radius: 3px;"
+        " font-size: 14px;"
+        " font-weight: 700;"
+        "}"
+    ).arg(entry.hex, chartTextColor(color));
 }
 
 void addColorSymbol(QHash<QString, QString> &colorSymbols, const QString &hex, const QString &symbol)
@@ -220,6 +229,7 @@ void MainWindow::setupUi()
 
     m_canvas = new StitchCanvas(central);
     updateCanvasColorSymbols();
+    connect(m_canvas, &StitchCanvas::cellsChanged, this, &MainWindow::rebuildLegend);
 
     auto *toolPanel = new QWidget(central);
     toolPanel->setObjectName("ToolPanel");
@@ -375,6 +385,23 @@ void MainWindow::setupUi()
     selectedColorLayout->addWidget(m_selectedNameValue, 1, 2);
     selectedColorLayout->addWidget(symbolLabel, 2, 1);
     selectedColorLayout->addWidget(m_selectedSymbolValue, 2, 2);
+
+    m_removeColorButton = new QPushButton("Remove Color", selectedColorGroup);
+    m_removeColorButton->setFixedHeight(28);
+    m_removeColorButton->setToolTip("Remove the selected project color");
+    m_removeColorButton->setStyleSheet(
+        "QPushButton {"
+        " background-color: #ffffff;"
+        " border: 1px solid #cbd5e1;"
+        " border-radius: 4px;"
+        " color: #111827;"
+        " padding: 3px 8px;"
+        "}"
+        "QPushButton:hover { border-color: #dc2626; color: #991b1b; }"
+    );
+    connect(m_removeColorButton, &QPushButton::clicked, this, &MainWindow::removeSelectedColor);
+    selectedColorLayout->addWidget(m_removeColorButton, 3, 0, 1, 3);
+
     selectedColorLayout->setColumnStretch(2, 1);
     rightLayout->addWidget(selectedColorGroup);
 
@@ -383,18 +410,18 @@ void MainWindow::setupUi()
     legendLayout->setContentsMargins(10, 12, 10, 10);
 
     auto *legendTable = new QTableWidget(0, 4, legendGroup);
-    legendTable->setHorizontalHeaderLabels({"Symbol", "Swatch", "DMC", "Color Name"});
+    legendTable->setHorizontalHeaderLabels({"Chart", "DMC", "Name", "Stitches"});
     legendTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     legendTable->setSelectionMode(QAbstractItemView::NoSelection);
     legendTable->setFocusPolicy(Qt::NoFocus);
     legendTable->setAlternatingRowColors(true);
     legendTable->setShowGrid(false);
     legendTable->verticalHeader()->hide();
-    legendTable->horizontalHeader()->setStretchLastSection(true);
+    legendTable->horizontalHeader()->setStretchLastSection(false);
     legendTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     legendTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    legendTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    legendTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    legendTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    legendTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     m_legendTable = legendTable;
     rebuildLegend();
 
@@ -461,6 +488,49 @@ void MainWindow::addOrSelectColor(const QString &code, const QString &name, cons
     selectPaletteEntry(m_projectPalette.size() - 1);
 }
 
+void MainWindow::removeSelectedColor()
+{
+    if (m_projectPalette.size() <= 1) {
+        QMessageBox::information(this, "Remove Color", "The project palette must contain at least one color.");
+        return;
+    }
+
+    if (m_selectedPaletteIndex < 0 || m_selectedPaletteIndex >= m_projectPalette.size()) {
+        return;
+    }
+
+    const int removeIndex = m_selectedPaletteIndex;
+    const ProjectPaletteEntry entry = m_projectPalette[removeIndex];
+    const QColor color(entry.hex);
+    const int stitchCount = m_canvas == nullptr ? 0 : m_canvas->stitchCountForColor(color);
+
+    if (stitchCount > 0) {
+        const QMessageBox::StandardButton response = QMessageBox::warning(
+            this,
+            "Remove Color",
+            QString("This color is used by %1 stitches. Remove it and erase those stitches?").arg(stitchCount),
+            QMessageBox::Yes | QMessageBox::Cancel,
+            QMessageBox::Cancel
+        );
+
+        if (response != QMessageBox::Yes) {
+            return;
+        }
+
+        m_canvas->clearColor(color);
+    }
+
+    m_projectPalette.removeAt(removeIndex);
+    if (m_selectedPaletteIndex >= m_projectPalette.size()) {
+        m_selectedPaletteIndex = m_projectPalette.size() - 1;
+    }
+
+    rebuildPaletteSwatches();
+    rebuildLegend();
+    updateCanvasColorSymbols();
+    selectPaletteEntry(m_selectedPaletteIndex);
+}
+
 void MainWindow::resetProjectPalette()
 {
     m_projectPalette = starterProjectPalette();
@@ -517,31 +587,35 @@ void MainWindow::rebuildLegend()
 
     m_legendTable->setRowCount(0);
     m_legendTable->setRowCount(m_projectPalette.size());
+    const QHash<QString, int> stitchCounts = m_canvas == nullptr
+        ? QHash<QString, int>()
+        : m_canvas->stitchCountsByColorHex();
 
     for (int row = 0; row < m_projectPalette.size(); ++row) {
         const ProjectPaletteEntry &entry = m_projectPalette[row];
 
-        auto *symbolItem = new QTableWidgetItem(entry.symbol);
-        symbolItem->setTextAlignment(Qt::AlignCenter);
-        QFont symbolFont = symbolItem->font();
-        symbolFont.setBold(true);
-        symbolItem->setFont(symbolFont);
-        m_legendTable->setItem(row, 0, symbolItem);
-
-        auto *swatchCell = new QWidget(m_legendTable);
-        auto *swatchCellLayout = new QHBoxLayout(swatchCell);
-        swatchCellLayout->setContentsMargins(0, 0, 0, 0);
-        auto *swatch = new QLabel(swatchCell);
-        swatch->setFixedSize(22, 18);
-        swatch->setStyleSheet(legendSwatchStyle(entry));
-        swatchCellLayout->addWidget(swatch, 0, Qt::AlignCenter);
-        m_legendTable->setCellWidget(row, 1, swatchCell);
+        auto *chartCell = new QWidget(m_legendTable);
+        auto *chartCellLayout = new QHBoxLayout(chartCell);
+        chartCellLayout->setContentsMargins(0, 0, 0, 0);
+        auto *chart = new QLabel(entry.symbol, chartCell);
+        chart->setFixedSize(30, 22);
+        chart->setAlignment(Qt::AlignCenter);
+        chart->setToolTip(QString("%1 - %2").arg(dmcCodeText(entry), entry.name));
+        chart->setStyleSheet(legendChartStyle(entry));
+        chartCellLayout->addWidget(chart, 0, Qt::AlignCenter);
+        m_legendTable->setCellWidget(row, 0, chartCell);
 
         auto *codeItem = new QTableWidgetItem(dmcCodeText(entry));
-        m_legendTable->setItem(row, 2, codeItem);
+        m_legendTable->setItem(row, 1, codeItem);
 
         auto *nameItem = new QTableWidgetItem(entry.name);
-        m_legendTable->setItem(row, 3, nameItem);
+        m_legendTable->setItem(row, 2, nameItem);
+
+        const QString hex = QColor(entry.hex).name(QColor::HexRgb).toLower();
+        auto *countItem = new QTableWidgetItem(QString::number(stitchCounts.value(hex, 0)));
+        countItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        m_legendTable->setItem(row, 3, countItem);
+
         m_legendTable->setRowHeight(row, 28);
     }
 }
@@ -596,6 +670,10 @@ void MainWindow::updatePaletteSelection()
 
     if (m_selectedSymbolValue != nullptr) {
         m_selectedSymbolValue->setText(entry.symbol);
+    }
+
+    if (m_removeColorButton != nullptr) {
+        m_removeColorButton->setEnabled(m_projectPalette.size() > 1);
     }
 }
 
