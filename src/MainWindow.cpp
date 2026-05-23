@@ -23,6 +23,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLayoutItem>
 #include <QMenuBar>
@@ -42,8 +43,8 @@ namespace {
 constexpr int DefaultPatternSize = 32;
 constexpr int MaxPatternSize = 300;
 constexpr int SwatchColumns = 5;
-constexpr const char *AppVersion = "0.10.00-dev";
-constexpr const char *AppTitle = "CrossStitchEditor v0.10.00-dev";
+constexpr const char *AppVersion = "0.11.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.11.00";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -273,7 +274,8 @@ void MainWindow::setupUi()
     const ToolAction tools[] = {
         {"Pencil", ":/resources/icons/pencil.svg", StitchCanvas::Tool::Pencil},
         {"Eraser", ":/resources/icons/eraser.svg", StitchCanvas::Tool::Eraser},
-        {"Fill", ":/resources/icons/fill.svg", StitchCanvas::Tool::Fill}
+        {"Fill", ":/resources/icons/fill.svg", StitchCanvas::Tool::Fill},
+        {"Select", ":/resources/icons/select.svg", StitchCanvas::Tool::Select}
     };
 
     for (const auto &entry : tools) {
@@ -710,6 +712,46 @@ int MainWindow::findPaletteEntryByCode(const QString &code) const
     return -1;
 }
 
+int MainWindow::findPaletteEntryByHex(const QString &hex) const
+{
+    const QString targetHex = normalizedHex(hex);
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        if (normalizedHex(m_projectPalette[index].hex) == targetHex) {
+            return index;
+        }
+    }
+
+    return -1;
+}
+
+bool MainWindow::symbolIsInUse(const QString &symbol) const
+{
+    for (const ProjectPaletteEntry &entry : m_projectPalette) {
+        if (entry.symbol == symbol) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+QString MainWindow::uniquePasteCode(const QString &preferredCode, const QString &hex) const
+{
+    QString baseCode = preferredCode.trimmed();
+    if (baseCode.isEmpty() || findPaletteEntryByCode(baseCode) >= 0) {
+        baseCode = QString("HEX%1").arg(normalizedHex(hex).mid(1));
+    }
+
+    QString candidate = baseCode;
+    int suffix = 2;
+    while (findPaletteEntryByCode(candidate) >= 0) {
+        candidate = QString("%1-%2").arg(baseCode).arg(suffix);
+        ++suffix;
+    }
+
+    return candidate;
+}
+
 QString MainWindow::nextAvailableSymbol() const
 {
     QSet<QString> usedSymbols;
@@ -819,6 +861,176 @@ void MainWindow::setupMenus()
     auto *quitAction = fileMenu->addAction("&Quit");
     quitAction->setShortcut(QKeySequence::Quit);
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
+
+    auto *editMenu = menuBar()->addMenu("&Edit");
+
+    auto *copyAction = editMenu->addAction("&Copy");
+    copyAction->setShortcut(QKeySequence::Copy);
+    connect(copyAction, &QAction::triggered, this, &MainWindow::copySelection);
+
+    auto *cutAction = editMenu->addAction("Cu&t");
+    cutAction->setShortcut(QKeySequence::Cut);
+    connect(cutAction, &QAction::triggered, this, &MainWindow::cutSelection);
+
+    auto *pasteAction = editMenu->addAction("&Paste");
+    pasteAction->setShortcut(QKeySequence::Paste);
+    connect(pasteAction, &QAction::triggered, this, &MainWindow::pasteClipboard);
+
+    editMenu->addSeparator();
+
+    auto *deleteAction = editMenu->addAction("&Delete Selection");
+    deleteAction->setShortcut(QKeySequence::Delete);
+    connect(deleteAction, &QAction::triggered, this, &MainWindow::deleteSelection);
+}
+
+void MainWindow::copySelection()
+{
+    copySelectionToClipboard();
+}
+
+void MainWindow::cutSelection()
+{
+    if (!copySelectionToClipboard()) {
+        return;
+    }
+
+    const bool changed = m_canvas->clearSelectedCells();
+    statusBar()->showMessage(changed ? "Selection cut" : "Selection copied; no stitched cells to clear");
+}
+
+void MainWindow::pasteClipboard()
+{
+    if (!m_clipboard.isValid()) {
+        statusBar()->showMessage("No copied selection to paste");
+        return;
+    }
+
+    QPoint targetCell;
+    if (m_canvas->hasSelection()) {
+        targetCell = m_canvas->selectionRect().topLeft();
+    } else if (m_canvas->hasLastClickedCell()) {
+        targetCell = m_canvas->lastClickedCell();
+    } else {
+        statusBar()->showMessage("Click a target cell or select an area before pasting");
+        return;
+    }
+
+    restoreClipboardPaletteColors();
+
+    StitchCanvas::CellBlock block;
+    block.width = m_clipboard.width;
+    block.height = m_clipboard.height;
+    block.cells = m_clipboard.cells;
+
+    m_canvas->pasteCellBlock(block, targetCell);
+    statusBar()->showMessage(
+        QString("Pasted %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height)
+    );
+}
+
+void MainWindow::deleteSelection()
+{
+    if (!m_canvas->hasSelection()) {
+        statusBar()->showMessage("No selection to delete");
+        return;
+    }
+
+    const bool changed = m_canvas->clearSelectedCells();
+    statusBar()->showMessage(changed ? "Selection cleared" : "Selection already empty");
+}
+
+bool MainWindow::copySelectionToClipboard()
+{
+    if (!m_canvas->hasSelection()) {
+        statusBar()->showMessage("No selection to copy");
+        return false;
+    }
+
+    const StitchCanvas::CellBlock block = m_canvas->selectedCellBlock();
+    if (!block.isValid()) {
+        statusBar()->showMessage("No selection to copy");
+        return false;
+    }
+
+    m_clipboard = CopiedCellBlock();
+    m_clipboard.width = block.width;
+    m_clipboard.height = block.height;
+    m_clipboard.cells = block.cells;
+
+    QSet<QString> copiedHexes;
+    for (const QColor &cellColor : m_clipboard.cells) {
+        if (cellColor.isValid()) {
+            copiedHexes.insert(normalizedHex(cellColor.name(QColor::HexRgb)));
+        }
+    }
+
+    for (const ProjectPaletteEntry &entry : m_projectPalette) {
+        if (copiedHexes.contains(normalizedHex(entry.hex))) {
+            m_clipboard.paletteEntries.append(entry);
+        }
+    }
+
+    statusBar()->showMessage(
+        QString("Copied %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height)
+    );
+    return true;
+}
+
+bool MainWindow::restoreClipboardPaletteColors()
+{
+    QSet<QString> requiredHexes;
+    for (const QColor &cellColor : m_clipboard.cells) {
+        if (cellColor.isValid()) {
+            requiredHexes.insert(normalizedHex(cellColor.name(QColor::HexRgb)));
+        }
+    }
+
+    bool changed = false;
+    for (const QString &hex : requiredHexes) {
+        if (findPaletteEntryByHex(hex) >= 0) {
+            continue;
+        }
+
+        ProjectPaletteEntry entry;
+        for (const ProjectPaletteEntry &copiedEntry : m_clipboard.paletteEntries) {
+            if (normalizedHex(copiedEntry.hex) == hex) {
+                entry = copiedEntry;
+                break;
+            }
+        }
+
+        if (entry.code.isEmpty()) {
+            entry.code = QString("HEX%1").arg(hex.mid(1));
+            entry.name = QString("Pasted %1").arg(hex);
+            entry.hex = hex;
+        }
+
+        entry.code = uniquePasteCode(entry.code, hex);
+        entry.hex = hex;
+        if (entry.name.trimmed().isEmpty()) {
+            entry.name = QString("Pasted %1").arg(hex);
+        }
+        if (entry.symbol.isEmpty() || symbolIsInUse(entry.symbol)) {
+            entry.symbol = nextAvailableSymbol();
+        }
+
+        if (entry.symbol.isEmpty()) {
+            statusBar()->showMessage(QString("No chart symbol available for pasted color %1").arg(hex));
+            continue;
+        }
+
+        m_projectPalette.append(entry);
+        changed = true;
+    }
+
+    if (changed) {
+        rebuildPaletteSwatches();
+        rebuildLegend();
+        updateCanvasColorSymbols();
+        updatePaletteSelection();
+    }
+
+    return changed;
 }
 
 void MainWindow::newPattern()

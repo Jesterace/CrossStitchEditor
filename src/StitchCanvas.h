@@ -3,7 +3,9 @@
 #include <QColor>
 #include <QHash>
 #include <QJsonObject>
+#include <QPoint>
 #include <QPointF>
+#include <QRect>
 #include <QString>
 #include <QVector>
 #include <QWidget>
@@ -16,7 +18,19 @@ public:
     enum class Tool {
         Pencil,
         Eraser,
-        Fill
+        Fill,
+        Select
+    };
+
+    struct CellBlock {
+        int width = 0;
+        int height = 0;
+        QVector<QColor> cells;
+
+        bool isValid() const
+        {
+            return width > 0 && height > 0 && cells.size() == width * height;
+        }
     };
 
     explicit StitchCanvas(QWidget *parent = nullptr);
@@ -30,6 +44,14 @@ public:
     int stitchCountForColor(const QColor &color) const;
     QHash<QString, int> stitchCountsByColorHex() const;
     void clearColor(const QColor &color);
+    bool hasSelection() const;
+    QRect selectionRect() const;
+    CellBlock selectedCellBlock() const;
+    bool clearSelectedCells();
+    void clearSelection();
+    bool pasteCellBlock(const CellBlock &block, const QPoint &topLeft);
+    bool hasLastClickedCell() const;
+    QPoint lastClickedCell() const;
 
     QJsonObject toJson() const;
     bool fromJson(const QJsonObject &object);
@@ -50,6 +72,11 @@ private:
     int m_lastAppliedGridX = -1;
     int m_lastAppliedGridY = -1;
     Qt::MouseButton m_lastAppliedButton = Qt::NoButton;
+    bool m_hasSelection = false;
+    bool m_isSelecting = false;
+    QPoint m_selectionAnchor = QPoint(-1, -1);
+    QPoint m_selectionCurrent = QPoint(-1, -1);
+    QPoint m_lastClickedCell = QPoint(-1, -1);
 
     QColor m_currentColor = QColor("#2696B6");
     Tool m_currentTool = Tool::Pencil;
@@ -64,6 +91,9 @@ private:
     bool applyToolAtCell(int gridX, int gridY, Qt::MouseButton button);
     bool applyToolAlongLine(int startX, int startY, int endX, int endY, Qt::MouseButton button);
     void floodFill(int x, int y, const QColor &targetColor, const QColor &replacementColor);
+    QRect validGridRect() const;
+    CellBlock cellBlockForRect(const QRect &gridRect) const;
+    bool clearCellsInRect(const QRect &gridRect);
     QString symbolForColor(const QColor &color) const;
     QColor symbolTextColor(const QColor &fillColor) const;
     void updateCanvasSize();

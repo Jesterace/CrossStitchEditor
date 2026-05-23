@@ -11,6 +11,7 @@
 #include <QPaintEvent>
 #include <QPixmap>
 #include <QPoint>
+#include <QRect>
 #include <QSize>
 
 namespace {
@@ -52,6 +53,8 @@ void StitchCanvas::setCurrentColor(const QColor &color)
 void StitchCanvas::setCurrentTool(Tool tool)
 {
     m_currentTool = tool;
+    resetDragState();
+    m_isSelecting = false;
     updateToolCursor();
 }
 
@@ -67,6 +70,9 @@ void StitchCanvas::updateToolCursor()
     case Tool::Fill:
         setCursor(toolCursorFromIcon(":/resources/icons/fill.svg", 25, 23, Qt::CrossCursor));
         break;
+    case Tool::Select:
+        setCursor(toolCursorFromIcon(":/resources/icons/select.svg", 6, 6, Qt::CrossCursor));
+        break;
     }
 }
 
@@ -79,6 +85,7 @@ void StitchCanvas::setColorSymbols(const QHash<QString, QString> &colorSymbols)
 void StitchCanvas::clearPattern()
 {
     m_cells.fill(QColor());
+    clearSelection();
     update();
     emit cellsChanged();
 }
@@ -93,6 +100,11 @@ void StitchCanvas::resizePattern(int width, int height)
     m_gridHeight = height;
     m_cells.resize(m_gridWidth * m_gridHeight);
     m_cells.fill(QColor());
+    m_hasSelection = false;
+    m_isSelecting = false;
+    m_selectionAnchor = QPoint(-1, -1);
+    m_selectionCurrent = QPoint(-1, -1);
+    m_lastClickedCell = QPoint(-1, -1);
 
     updateCanvasSize();
     updateGeometry();
@@ -156,11 +168,119 @@ void StitchCanvas::clearColor(const QColor &color)
     }
 }
 
+bool StitchCanvas::hasSelection() const
+{
+    return m_hasSelection;
+}
+
+QRect StitchCanvas::selectionRect() const
+{
+    if (!m_hasSelection) {
+        return QRect();
+    }
+
+    const int left = qMin(m_selectionAnchor.x(), m_selectionCurrent.x());
+    const int top = qMin(m_selectionAnchor.y(), m_selectionCurrent.y());
+    const int right = qMax(m_selectionAnchor.x(), m_selectionCurrent.x());
+    const int bottom = qMax(m_selectionAnchor.y(), m_selectionCurrent.y());
+
+    return QRect(left, top, right - left + 1, bottom - top + 1).intersected(validGridRect());
+}
+
+StitchCanvas::CellBlock StitchCanvas::selectedCellBlock() const
+{
+    if (!m_hasSelection) {
+        return CellBlock();
+    }
+
+    return cellBlockForRect(selectionRect());
+}
+
+bool StitchCanvas::clearSelectedCells()
+{
+    if (!m_hasSelection) {
+        return false;
+    }
+
+    return clearCellsInRect(selectionRect());
+}
+
+void StitchCanvas::clearSelection()
+{
+    if (!m_hasSelection && !m_isSelecting) {
+        return;
+    }
+
+    m_hasSelection = false;
+    m_isSelecting = false;
+    m_selectionAnchor = QPoint(-1, -1);
+    m_selectionCurrent = QPoint(-1, -1);
+    update();
+}
+
+bool StitchCanvas::pasteCellBlock(const CellBlock &block, const QPoint &topLeft)
+{
+    if (!block.isValid()) {
+        return false;
+    }
+
+    const QRect pasteRect(topLeft, QSize(block.width, block.height));
+    const QRect clippedRect = pasteRect.intersected(validGridRect());
+    bool changed = false;
+
+    for (int y = 0; y < block.height; ++y) {
+        const int targetY = topLeft.y() + y;
+        if (targetY < 0 || targetY >= m_gridHeight) {
+            continue;
+        }
+
+        for (int x = 0; x < block.width; ++x) {
+            const int targetX = topLeft.x() + x;
+            if (targetX < 0 || targetX >= m_gridWidth) {
+                continue;
+            }
+
+            const QColor newColor = block.cells[y * block.width + x];
+            QColor &cellColor = m_cells[cellIndex(targetX, targetY)];
+            if (cellColor == newColor) {
+                continue;
+            }
+
+            cellColor = newColor;
+            changed = true;
+        }
+    }
+
+    if (clippedRect.isValid() && !clippedRect.isEmpty()) {
+        m_hasSelection = true;
+        m_selectionAnchor = clippedRect.topLeft();
+        m_selectionCurrent = QPoint(clippedRect.right(), clippedRect.bottom());
+    }
+
+    update();
+
+    if (changed) {
+        emit cellsChanged();
+    }
+
+    return changed;
+}
+
+bool StitchCanvas::hasLastClickedCell() const
+{
+    return validGridRect().contains(m_lastClickedCell);
+}
+
+QPoint StitchCanvas::lastClickedCell() const
+{
+    return m_lastClickedCell;
+}
+
 QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.10.00-dev";
+    object["version"] = "0.11.00";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
@@ -297,6 +417,60 @@ bool StitchCanvas::applyToolAtCell(int gridX, int gridY, Qt::MouseButton button)
     return false;
 }
 
+QRect StitchCanvas::validGridRect() const
+{
+    return QRect(0, 0, m_gridWidth, m_gridHeight);
+}
+
+StitchCanvas::CellBlock StitchCanvas::cellBlockForRect(const QRect &gridRect) const
+{
+    const QRect clippedRect = gridRect.intersected(validGridRect());
+    if (!clippedRect.isValid() || clippedRect.isEmpty()) {
+        return CellBlock();
+    }
+
+    CellBlock block;
+    block.width = clippedRect.width();
+    block.height = clippedRect.height();
+    block.cells.reserve(block.width * block.height);
+
+    for (int y = clippedRect.top(); y <= clippedRect.bottom(); ++y) {
+        for (int x = clippedRect.left(); x <= clippedRect.right(); ++x) {
+            block.cells.append(m_cells[cellIndex(x, y)]);
+        }
+    }
+
+    return block;
+}
+
+bool StitchCanvas::clearCellsInRect(const QRect &gridRect)
+{
+    const QRect clippedRect = gridRect.intersected(validGridRect());
+    if (!clippedRect.isValid() || clippedRect.isEmpty()) {
+        return false;
+    }
+
+    bool changed = false;
+    for (int y = clippedRect.top(); y <= clippedRect.bottom(); ++y) {
+        for (int x = clippedRect.left(); x <= clippedRect.right(); ++x) {
+            QColor &cellColor = m_cells[cellIndex(x, y)];
+            if (isEmptyCell(cellColor)) {
+                continue;
+            }
+
+            cellColor = QColor();
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        update();
+        emit cellsChanged();
+    }
+
+    return changed;
+}
+
 bool StitchCanvas::applyToolAlongLine(int startX, int startY, int endX, int endY, Qt::MouseButton button)
 {
     bool changed = false;
@@ -424,6 +598,26 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
             }
         }
     }
+
+    if (m_hasSelection) {
+        const QRect selectedCells = selectionRect();
+        if (selectedCells.isValid() && !selectedCells.isEmpty()) {
+            const QRect selectedPixels(
+                selectedCells.left() * m_cellSize,
+                selectedCells.top() * m_cellSize,
+                selectedCells.width() * m_cellSize,
+                selectedCells.height() * m_cellSize
+            );
+
+            painter.fillRect(selectedPixels.adjusted(1, 1, -1, -1), QColor(37, 99, 235, 36));
+
+            QPen selectionPen(QColor("#2563eb"), 2);
+            selectionPen.setStyle(Qt::DashLine);
+            painter.setPen(selectionPen);
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRect(selectedPixels.adjusted(1, 1, -1, -1));
+        }
+    }
 }
 
 void StitchCanvas::mousePressEvent(QMouseEvent *event)
@@ -435,9 +629,23 @@ void StitchCanvas::mousePressEvent(QMouseEvent *event)
     if (!cellFromPosition(event->position(), gridX, gridY)) {
         return;
     }
+    m_lastClickedCell = QPoint(gridX, gridY);
 
     const Qt::MouseButton button = event->button();
     if (button != Qt::LeftButton && button != Qt::RightButton) {
+        return;
+    }
+
+    if (m_currentTool == Tool::Select) {
+        if (button != Qt::LeftButton) {
+            return;
+        }
+
+        m_hasSelection = true;
+        m_isSelecting = true;
+        m_selectionAnchor = QPoint(gridX, gridY);
+        m_selectionCurrent = QPoint(gridX, gridY);
+        update();
         return;
     }
 
@@ -463,6 +671,21 @@ void StitchCanvas::mouseMoveEvent(QMouseEvent *event)
     }
 
     if (!isContinuousToolButton(button)) {
+        if (m_currentTool == Tool::Select && (event->buttons() & Qt::LeftButton)) {
+            int gridX = 0;
+            int gridY = 0;
+            if (!m_isSelecting || !cellFromPosition(event->position(), gridX, gridY)) {
+                return;
+            }
+
+            const QPoint newCurrent(gridX, gridY);
+            if (newCurrent == m_selectionCurrent) {
+                return;
+            }
+
+            m_selectionCurrent = newCurrent;
+            update();
+        }
         return;
     }
 
@@ -494,6 +717,16 @@ void StitchCanvas::mouseMoveEvent(QMouseEvent *event)
 
 void StitchCanvas::mouseReleaseEvent(QMouseEvent *event)
 {
-    Q_UNUSED(event);
+    if (m_currentTool == Tool::Select && event->button() == Qt::LeftButton) {
+        int gridX = 0;
+        int gridY = 0;
+        if (cellFromPosition(event->position(), gridX, gridY)) {
+            m_selectionCurrent = QPoint(gridX, gridY);
+        }
+        m_isSelecting = false;
+        update();
+        return;
+    }
+
     resetDragState();
 }

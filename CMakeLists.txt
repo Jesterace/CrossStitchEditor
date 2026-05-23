@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(CrossStitchEditor VERSION 0.10.00 LANGUAGES CXX)
+project(CrossStitchEditor VERSION 0.11.00 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,6 +25,7 @@ qt_add_resources(crossstitcheditor "app_icons"
         resources/icons/eraser.svg
         resources/icons/fill.svg
         resources/icons/pencil.svg
+        resources/icons/select.svg
 )
 
 target_link_libraries(crossstitcheditor PRIVATE Qt6::Widgets Qt6::Svg)

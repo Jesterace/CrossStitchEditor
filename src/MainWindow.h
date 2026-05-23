@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMainWindow>
@@ -18,6 +19,18 @@ struct ProjectPaletteEntry {
     QString name;
     QString hex;
     QString symbol;
+};
+
+struct CopiedCellBlock {
+    int width = 0;
+    int height = 0;
+    QVector<QColor> cells;
+    QVector<ProjectPaletteEntry> paletteEntries;
+
+    bool isValid() const
+    {
+        return width > 0 && height > 0 && cells.size() == width * height;
+    }
 };
 
 class MainWindow : public QMainWindow
@@ -50,9 +63,18 @@ private:
     void openPattern();
     void savePattern();
     void savePatternAs();
+    void copySelection();
+    void cutSelection();
+    void pasteClipboard();
+    void deleteSelection();
 
     bool writePatternFile(const QString &filePath);
     bool readPatternFile(const QString &filePath);
+    bool copySelectionToClipboard();
+    bool restoreClipboardPaletteColors();
+    int findPaletteEntryByHex(const QString &hex) const;
+    bool symbolIsInUse(const QString &symbol) const;
+    QString uniquePasteCode(const QString &preferredCode, const QString &hex) const;
 
     StitchCanvas *m_canvas = nullptr;
     QWidget *m_swatchContainer = nullptr;
@@ -60,6 +82,7 @@ private:
     QTableWidget *m_legendTable = nullptr;
     QVector<QPushButton *> m_colorSwatches;
     QVector<ProjectPaletteEntry> m_projectPalette;
+    CopiedCellBlock m_clipboard;
     QLabel *m_selectedPreview = nullptr;
     QLabel *m_selectedCodeValue = nullptr;
     QLabel *m_selectedNameValue = nullptr;
