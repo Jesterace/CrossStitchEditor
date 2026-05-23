@@ -1,12 +1,24 @@
 #pragma once
 
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QMainWindow>
 #include <QString>
 #include <QVector>
 
+class QGridLayout;
 class QLabel;
 class QPushButton;
+class QTableWidget;
+class QWidget;
 class StitchCanvas;
+
+struct ProjectPaletteEntry {
+    QString code;
+    QString name;
+    QString hex;
+    QString symbol;
+};
 
 class MainWindow : public QMainWindow
 {
@@ -19,8 +31,19 @@ private:
     void setupUi();
     void setupMenus();
     void selectPaletteEntry(int index);
+    void openAddColorDialog();
+    void addOrSelectColor(const QString &code, const QString &name, const QString &hex);
+    void resetProjectPalette();
+    void rebuildPaletteSwatches();
+    void rebuildLegend();
+    void refreshProjectPaletteUi();
     void updatePaletteSelection();
+    void updateCanvasColorSymbols();
     void updateSelectionStatus();
+    int findPaletteEntryByCode(const QString &code) const;
+    QString nextAvailableSymbol() const;
+    QJsonArray paletteToJson() const;
+    QVector<ProjectPaletteEntry> paletteFromJson(const QJsonObject &object) const;
 
     void newPattern();
     void openPattern();
@@ -31,11 +54,16 @@ private:
     bool readPatternFile(const QString &filePath);
 
     StitchCanvas *m_canvas = nullptr;
+    QWidget *m_swatchContainer = nullptr;
+    QGridLayout *m_swatchGrid = nullptr;
+    QTableWidget *m_legendTable = nullptr;
     QVector<QPushButton *> m_colorSwatches;
+    QVector<ProjectPaletteEntry> m_projectPalette;
     QLabel *m_selectedPreview = nullptr;
     QLabel *m_selectedCodeValue = nullptr;
     QLabel *m_selectedNameValue = nullptr;
     QLabel *m_selectedSymbolValue = nullptr;
+    QPushButton *m_addColorButton = nullptr;
     QString m_currentFilePath;
     QString m_selectedColorText;
     QString m_selectedToolName = "Pencil";

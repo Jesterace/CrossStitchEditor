@@ -1,3 +1,4 @@
+#include "AddColorDialog.h"
 #include "MainWindow.h"
 #include "StitchCanvas.h"
 
@@ -18,12 +19,17 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QLabel>
+#include <QLayoutItem>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSet>
 #include <QSize>
 #include <QSpinBox>
 #include <QStatusBar>
@@ -35,25 +41,10 @@
 namespace {
 constexpr int DefaultPatternSize = 32;
 constexpr int MaxPatternSize = 300;
-constexpr const char *AppTitle = "CrossStitchEditor v0.8.00";
-
-struct PaletteEntry {
-    const char *code;
-    const char *name;
-    const char *hex;
-    const char *symbol;
-};
-
-constexpr PaletteEntry PaletteEntries[] = {
-    {"995", "Electric Blue", "#2696B6", "●"},
-    {"666", "Bright Red", "#E31D42", "■"},
-    {"699", "Green", "#056517", "▲"},
-    {"973", "Bright Canary", "#FFC515", "★"},
-    {"550", "Violet", "#5C184E", "♣"},
-    {"310", "Black", "#000000", "◆"},
-    {"B5200", "Snow White", "#FFFFFF", "○"}
-};
-constexpr int PaletteEntryCount = sizeof(PaletteEntries) / sizeof(PaletteEntries[0]);
+constexpr int SwatchColumns = 5;
+constexpr const char *AppVersion = "0.9.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.9.00";
+constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
     const char *hex;
@@ -69,23 +60,72 @@ constexpr ColorSymbolAlias LegacyColorSymbolAliases[] = {
     {"#111827", "◆"}
 };
 
+QVector<ProjectPaletteEntry> starterProjectPalette()
+{
+    return {
+        {"995", "Electric Blue", "#2696B6", "●"},
+        {"666", "Bright Red", "#E31D42", "■"},
+        {"699", "Green", "#056517", "▲"},
+        {"973", "Bright Canary", "#FFC515", "★"},
+        {"550", "Violet", "#5C184E", "♣"},
+        {"310", "Black", "#000000", "◆"},
+        {"B5200", "Snow White", "#FFFFFF", "○"}
+    };
+}
+
+const QVector<QString> &symbolPool()
+{
+    static const QVector<QString> symbols = {
+        "●", "■", "▲", "★", "♣", "◆", "○", "✚", "✖",
+        "◇", "▼", "☀", "♫", "♠", "♥", "✿", "✦", "✧"
+    };
+
+    return symbols;
+}
+
+QString nextAvailableSymbolFrom(const QSet<QString> &usedSymbols)
+{
+    for (const QString &symbol : symbolPool()) {
+        if (!usedSymbols.contains(symbol)) {
+            return symbol;
+        }
+    }
+
+    return QString();
+}
+
+QString normalizedCode(const QString &code)
+{
+    return code.trimmed().toCaseFolded();
+}
+
+QString normalizedHex(const QString &hex)
+{
+    const QColor color(hex.trimmed());
+    if (!color.isValid()) {
+        return QString();
+    }
+
+    return color.name(QColor::HexRgb).toUpper();
+}
+
 QString chartTextColor(const QColor &color)
 {
     const int brightness = (color.red() * 299 + color.green() * 587 + color.blue() * 114) / 1000;
     return brightness > 130 ? "#111827" : "#ffffff";
 }
 
-QString dmcColorText(const PaletteEntry &entry)
+QString dmcColorText(const ProjectPaletteEntry &entry)
 {
     return QString("DMC %1 %2").arg(entry.code, entry.name);
 }
 
-QString dmcCodeText(const PaletteEntry &entry)
+QString dmcCodeText(const ProjectPaletteEntry &entry)
 {
     return QString("DMC %1").arg(entry.code);
 }
 
-QString paletteSwatchStyle(const PaletteEntry &entry, bool selected)
+QString paletteSwatchStyle(const ProjectPaletteEntry &entry, bool selected)
 {
     const QColor color(entry.hex);
     const int borderWidth = selected ? 3 : 1;
@@ -105,7 +145,23 @@ QString paletteSwatchStyle(const PaletteEntry &entry, bool selected)
     ).arg(entry.hex, chartTextColor(color), QString::number(borderWidth), borderColor);
 }
 
-QString selectedPreviewStyle(const PaletteEntry &entry)
+QString addColorSwatchStyle()
+{
+    return QString(
+        "QPushButton {"
+        " background-color: #ffffff;"
+        " color: #111827;"
+        " border: 1px dashed #6b7280;"
+        " border-radius: 4px;"
+        " padding: 0px;"
+        " font-size: 20px;"
+        " font-weight: 700;"
+        "}"
+        "QPushButton:hover { border-color: #2563eb; background-color: #eff6ff; }"
+    );
+}
+
+QString selectedPreviewStyle(const ProjectPaletteEntry &entry)
 {
     const QColor color(entry.hex);
 
@@ -121,20 +177,25 @@ QString selectedPreviewStyle(const PaletteEntry &entry)
     ).arg(entry.hex, chartTextColor(color));
 }
 
-QString legendSwatchStyle(const PaletteEntry &entry)
+QString legendSwatchStyle(const ProjectPaletteEntry &entry)
 {
     return QString(
         "QLabel { background-color: %1; border: 1px solid #6b7280; border-radius: 2px; }"
     ).arg(entry.hex);
 }
 
-void addColorSymbol(QHash<QString, QString> &colorSymbols, const char *hex, const char *symbol)
+void addColorSymbol(QHash<QString, QString> &colorSymbols, const QString &hex, const QString &symbol)
 {
-    if (QString(symbol).isEmpty()) {
+    if (symbol.isEmpty()) {
         return;
     }
 
-    colorSymbols.insert(QColor(hex).name(QColor::HexRgb).toLower(), symbol);
+    const QColor color(hex);
+    if (!color.isValid()) {
+        return;
+    }
+
+    colorSymbols.insert(color.name(QColor::HexRgb).toLower(), symbol);
 }
 }
 
@@ -148,6 +209,7 @@ void MainWindow::setupUi()
 {
     setWindowTitle(AppTitle);
     resize(1180, 760);
+    resetProjectPalette();
 
     setupMenus();
 
@@ -157,15 +219,7 @@ void MainWindow::setupUi()
     layout->setSpacing(0);
 
     m_canvas = new StitchCanvas(central);
-
-    QHash<QString, QString> colorSymbols;
-    for (const auto &entry : PaletteEntries) {
-        addColorSymbol(colorSymbols, entry.hex, entry.symbol);
-    }
-    for (const auto &alias : LegacyColorSymbolAliases) {
-        addColorSymbol(colorSymbols, alias.hex, alias.symbol);
-    }
-    m_canvas->setColorSymbols(colorSymbols);
+    updateCanvasColorSymbols();
 
     auto *toolPanel = new QWidget(central);
     toolPanel->setObjectName("ToolPanel");
@@ -279,25 +333,11 @@ void MainWindow::setupUi()
     auto *swatchGrid = new QGridLayout(swatchContainer);
     swatchGrid->setContentsMargins(0, 0, 0, 0);
     swatchGrid->setSpacing(6);
+    m_swatchContainer = swatchContainer;
+    m_swatchGrid = swatchGrid;
 
-    constexpr int SwatchColumns = 5;
-    for (int index = 0; index < PaletteEntryCount; ++index) {
-        const PaletteEntry &entry = PaletteEntries[index];
-        auto *button = new QPushButton(entry.symbol, swatchContainer);
-        button->setFixedSize(34, 34);
-        button->setToolTip(QString("%1 - %2").arg(dmcCodeText(entry), entry.name));
-        button->setStyleSheet(paletteSwatchStyle(entry, index == m_selectedPaletteIndex));
-
-        connect(button, &QPushButton::clicked, this, [this, index]() {
-            selectPaletteEntry(index);
-        });
-
-        m_colorSwatches.append(button);
-        swatchGrid->addWidget(button, index / SwatchColumns, index % SwatchColumns);
-    }
-
-    swatchGrid->setColumnStretch(SwatchColumns, 1);
     swatchScrollArea->setWidget(swatchContainer);
+    rebuildPaletteSwatches();
     projectColorsLayout->addWidget(swatchScrollArea);
     rightLayout->addWidget(projectColorsGroup);
 
@@ -342,7 +382,7 @@ void MainWindow::setupUi()
     auto *legendLayout = new QVBoxLayout(legendGroup);
     legendLayout->setContentsMargins(10, 12, 10, 10);
 
-    auto *legendTable = new QTableWidget(PaletteEntryCount, 4, legendGroup);
+    auto *legendTable = new QTableWidget(0, 4, legendGroup);
     legendTable->setHorizontalHeaderLabels({"Symbol", "Swatch", "DMC", "Color Name"});
     legendTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     legendTable->setSelectionMode(QAbstractItemView::NoSelection);
@@ -355,33 +395,8 @@ void MainWindow::setupUi()
     legendTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     legendTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     legendTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
-
-    for (int row = 0; row < PaletteEntryCount; ++row) {
-        const PaletteEntry &entry = PaletteEntries[row];
-
-        auto *symbolItem = new QTableWidgetItem(entry.symbol);
-        symbolItem->setTextAlignment(Qt::AlignCenter);
-        QFont symbolFont = symbolItem->font();
-        symbolFont.setBold(true);
-        symbolItem->setFont(symbolFont);
-        legendTable->setItem(row, 0, symbolItem);
-
-        auto *swatchCell = new QWidget(legendTable);
-        auto *swatchCellLayout = new QHBoxLayout(swatchCell);
-        swatchCellLayout->setContentsMargins(0, 0, 0, 0);
-        auto *swatch = new QLabel(swatchCell);
-        swatch->setFixedSize(22, 18);
-        swatch->setStyleSheet(legendSwatchStyle(entry));
-        swatchCellLayout->addWidget(swatch, 0, Qt::AlignCenter);
-        legendTable->setCellWidget(row, 1, swatchCell);
-
-        auto *codeItem = new QTableWidgetItem(dmcCodeText(entry));
-        legendTable->setItem(row, 2, codeItem);
-
-        auto *nameItem = new QTableWidgetItem(entry.name);
-        legendTable->setItem(row, 3, nameItem);
-        legendTable->setRowHeight(row, 28);
-    }
+    m_legendTable = legendTable;
+    rebuildLegend();
 
     legendLayout->addWidget(legendTable);
     rightLayout->addWidget(legendGroup, 1);
@@ -395,25 +410,174 @@ void MainWindow::setupUi()
 
 void MainWindow::selectPaletteEntry(int index)
 {
-    if (index < 0 || index >= PaletteEntryCount) {
+    if (index < 0 || index >= m_projectPalette.size()) {
         return;
     }
 
     m_selectedPaletteIndex = index;
-    const PaletteEntry &entry = PaletteEntries[m_selectedPaletteIndex];
-    m_canvas->setCurrentColor(QColor(entry.hex));
+    const ProjectPaletteEntry &entry = m_projectPalette[m_selectedPaletteIndex];
+    if (m_canvas != nullptr) {
+        m_canvas->setCurrentColor(QColor(entry.hex));
+    }
     m_selectedColorText = dmcColorText(entry);
+    updatePaletteSelection();
+    updateSelectionStatus();
+}
+
+void MainWindow::openAddColorDialog()
+{
+    AddColorDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const DmcColor color = dialog.selectedColor();
+    addOrSelectColor(color.code, color.name, color.hex);
+}
+
+void MainWindow::addOrSelectColor(const QString &code, const QString &name, const QString &hex)
+{
+    const int existingIndex = findPaletteEntryByCode(code);
+    if (existingIndex >= 0) {
+        selectPaletteEntry(existingIndex);
+        return;
+    }
+
+    const QString normalizedColorHex = normalizedHex(hex);
+    if (code.trimmed().isEmpty() || name.trimmed().isEmpty() || normalizedColorHex.isEmpty()) {
+        return;
+    }
+
+    const QString symbol = nextAvailableSymbol();
+    if (symbol.isEmpty()) {
+        QMessageBox::warning(this, "Add Color Failed", "No chart symbols are available for another project color.");
+        return;
+    }
+
+    m_projectPalette.append({code.trimmed(), name.trimmed(), normalizedColorHex, symbol});
+    rebuildPaletteSwatches();
+    rebuildLegend();
+    updateCanvasColorSymbols();
+    selectPaletteEntry(m_projectPalette.size() - 1);
+}
+
+void MainWindow::resetProjectPalette()
+{
+    m_projectPalette = starterProjectPalette();
+    m_selectedPaletteIndex = 0;
+}
+
+void MainWindow::rebuildPaletteSwatches()
+{
+    if (m_swatchGrid == nullptr || m_swatchContainer == nullptr) {
+        return;
+    }
+
+    while (QLayoutItem *item = m_swatchGrid->takeAt(0)) {
+        if (QWidget *widget = item->widget()) {
+            delete widget;
+        }
+        delete item;
+    }
+
+    m_colorSwatches.clear();
+    m_addColorButton = nullptr;
+
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        const ProjectPaletteEntry &entry = m_projectPalette[index];
+        auto *button = new QPushButton(entry.symbol, m_swatchContainer);
+        button->setFixedSize(34, 34);
+        button->setToolTip(QString("%1 - %2").arg(dmcCodeText(entry), entry.name));
+        button->setStyleSheet(paletteSwatchStyle(entry, index == m_selectedPaletteIndex));
+
+        connect(button, &QPushButton::clicked, this, [this, index]() {
+            selectPaletteEntry(index);
+        });
+
+        m_colorSwatches.append(button);
+        m_swatchGrid->addWidget(button, index / SwatchColumns, index % SwatchColumns);
+    }
+
+    const int addIndex = m_projectPalette.size();
+    m_addColorButton = new QPushButton("+", m_swatchContainer);
+    m_addColorButton->setFixedSize(34, 34);
+    m_addColorButton->setToolTip("Add DMC color");
+    m_addColorButton->setAccessibleName("Add DMC color");
+    m_addColorButton->setStyleSheet(addColorSwatchStyle());
+    connect(m_addColorButton, &QPushButton::clicked, this, &MainWindow::openAddColorDialog);
+    m_swatchGrid->addWidget(m_addColorButton, addIndex / SwatchColumns, addIndex % SwatchColumns);
+    m_swatchGrid->setColumnStretch(SwatchColumns, 1);
+}
+
+void MainWindow::rebuildLegend()
+{
+    if (m_legendTable == nullptr) {
+        return;
+    }
+
+    m_legendTable->setRowCount(0);
+    m_legendTable->setRowCount(m_projectPalette.size());
+
+    for (int row = 0; row < m_projectPalette.size(); ++row) {
+        const ProjectPaletteEntry &entry = m_projectPalette[row];
+
+        auto *symbolItem = new QTableWidgetItem(entry.symbol);
+        symbolItem->setTextAlignment(Qt::AlignCenter);
+        QFont symbolFont = symbolItem->font();
+        symbolFont.setBold(true);
+        symbolItem->setFont(symbolFont);
+        m_legendTable->setItem(row, 0, symbolItem);
+
+        auto *swatchCell = new QWidget(m_legendTable);
+        auto *swatchCellLayout = new QHBoxLayout(swatchCell);
+        swatchCellLayout->setContentsMargins(0, 0, 0, 0);
+        auto *swatch = new QLabel(swatchCell);
+        swatch->setFixedSize(22, 18);
+        swatch->setStyleSheet(legendSwatchStyle(entry));
+        swatchCellLayout->addWidget(swatch, 0, Qt::AlignCenter);
+        m_legendTable->setCellWidget(row, 1, swatchCell);
+
+        auto *codeItem = new QTableWidgetItem(dmcCodeText(entry));
+        m_legendTable->setItem(row, 2, codeItem);
+
+        auto *nameItem = new QTableWidgetItem(entry.name);
+        m_legendTable->setItem(row, 3, nameItem);
+        m_legendTable->setRowHeight(row, 28);
+    }
+}
+
+void MainWindow::refreshProjectPaletteUi()
+{
+    if (m_projectPalette.isEmpty()) {
+        resetProjectPalette();
+    }
+
+    if (m_selectedPaletteIndex < 0 || m_selectedPaletteIndex >= m_projectPalette.size()) {
+        m_selectedPaletteIndex = 0;
+    }
+
+    rebuildPaletteSwatches();
+    rebuildLegend();
+    updateCanvasColorSymbols();
     updatePaletteSelection();
     updateSelectionStatus();
 }
 
 void MainWindow::updatePaletteSelection()
 {
-    for (int index = 0; index < m_colorSwatches.size() && index < PaletteEntryCount; ++index) {
-        m_colorSwatches[index]->setStyleSheet(paletteSwatchStyle(PaletteEntries[index], index == m_selectedPaletteIndex));
+    if (m_projectPalette.isEmpty()) {
+        return;
     }
 
-    const PaletteEntry &entry = PaletteEntries[m_selectedPaletteIndex];
+    if (m_selectedPaletteIndex < 0 || m_selectedPaletteIndex >= m_projectPalette.size()) {
+        m_selectedPaletteIndex = 0;
+    }
+
+    for (int index = 0; index < m_colorSwatches.size() && index < m_projectPalette.size(); ++index) {
+        m_colorSwatches[index]->setStyleSheet(paletteSwatchStyle(m_projectPalette[index], index == m_selectedPaletteIndex));
+    }
+
+    const ProjectPaletteEntry &entry = m_projectPalette[m_selectedPaletteIndex];
     const QString toolTip = QString("%1 - %2").arg(dmcCodeText(entry), entry.name);
 
     if (m_selectedPreview != nullptr) {
@@ -435,9 +599,119 @@ void MainWindow::updatePaletteSelection()
     }
 }
 
+void MainWindow::updateCanvasColorSymbols()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    QHash<QString, QString> colorSymbols;
+    for (const ProjectPaletteEntry &entry : m_projectPalette) {
+        addColorSymbol(colorSymbols, entry.hex, entry.symbol);
+    }
+    for (const auto &alias : LegacyColorSymbolAliases) {
+        addColorSymbol(colorSymbols, alias.hex, alias.symbol);
+    }
+    m_canvas->setColorSymbols(colorSymbols);
+}
+
 void MainWindow::updateSelectionStatus()
 {
     statusBar()->showMessage(QString("Selected: %1 | Tool: %2").arg(m_selectedColorText, m_selectedToolName));
+}
+
+int MainWindow::findPaletteEntryByCode(const QString &code) const
+{
+    const QString targetCode = normalizedCode(code);
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        if (normalizedCode(m_projectPalette[index].code) == targetCode) {
+            return index;
+        }
+    }
+
+    return -1;
+}
+
+QString MainWindow::nextAvailableSymbol() const
+{
+    QSet<QString> usedSymbols;
+    for (const ProjectPaletteEntry &entry : m_projectPalette) {
+        usedSymbols.insert(entry.symbol);
+    }
+
+    return nextAvailableSymbolFrom(usedSymbols);
+}
+
+QJsonArray MainWindow::paletteToJson() const
+{
+    QJsonArray palette;
+
+    for (const ProjectPaletteEntry &entry : m_projectPalette) {
+        QJsonObject object;
+        object["code"] = entry.code;
+        object["name"] = entry.name;
+        object["hex"] = entry.hex;
+        object["symbol"] = entry.symbol;
+        palette.append(object);
+    }
+
+    return palette;
+}
+
+QVector<ProjectPaletteEntry> MainWindow::paletteFromJson(const QJsonObject &object) const
+{
+    const QJsonValue paletteValue = object.value(ProjectPaletteKey);
+    if (!paletteValue.isArray()) {
+        return starterProjectPalette();
+    }
+
+    QVector<ProjectPaletteEntry> entries;
+    QSet<QString> usedCodes;
+    QSet<QString> usedSymbols;
+
+    const QJsonArray palette = paletteValue.toArray();
+    for (const QJsonValue &value : palette) {
+        if (!value.isObject()) {
+            continue;
+        }
+
+        const QJsonObject entryObject = value.toObject();
+        const QString code = entryObject.value("code").toString().trimmed();
+        QString name = entryObject.value("name").toString().trimmed();
+        const QString hex = normalizedHex(entryObject.value("hex").toString());
+        QString symbol = entryObject.value("symbol").toString().trimmed();
+
+        if (code.isEmpty() || hex.isEmpty()) {
+            continue;
+        }
+
+        if (name.isEmpty()) {
+            name = code;
+        }
+
+        const QString normalizedEntryCode = normalizedCode(code);
+        if (usedCodes.contains(normalizedEntryCode)) {
+            continue;
+        }
+
+        if (symbol.isEmpty() || usedSymbols.contains(symbol)) {
+            symbol = nextAvailableSymbolFrom(usedSymbols);
+        }
+
+        if (symbol.isEmpty()) {
+            continue;
+        }
+
+        entries.append({code, name, hex, symbol});
+        usedCodes.insert(normalizedEntryCode);
+        usedSymbols.insert(symbol);
+    }
+
+    if (entries.isEmpty()) {
+        return starterProjectPalette();
+    }
+
+    return entries;
 }
 
 void MainWindow::setupMenus()
@@ -497,6 +771,9 @@ void MainWindow::newPattern()
     }
 
     m_canvas->resizePattern(widthSpinBox->value(), heightSpinBox->value());
+    resetProjectPalette();
+    refreshProjectPaletteUi();
+    selectPaletteEntry(0);
     m_currentFilePath.clear();
     setWindowTitle(AppTitle);
     statusBar()->showMessage(
@@ -570,7 +847,11 @@ bool MainWindow::writePatternFile(const QString &filePath)
         return false;
     }
 
-    const QJsonDocument document(m_canvas->toJson());
+    QJsonObject object = m_canvas->toJson();
+    object["version"] = AppVersion;
+    object[ProjectPaletteKey] = paletteToJson();
+
+    const QJsonDocument document(object);
     file.write(document.toJson(QJsonDocument::Indented));
     return true;
 }
@@ -591,10 +872,18 @@ bool MainWindow::readPatternFile(const QString &filePath)
         return false;
     }
 
-    if (!m_canvas->fromJson(document.object())) {
+    const QJsonObject object = document.object();
+    const QVector<ProjectPaletteEntry> loadedPalette = paletteFromJson(object);
+
+    if (!m_canvas->fromJson(object)) {
         QMessageBox::warning(this, "Open Failed", "This pattern file could not be loaded.");
         return false;
     }
+
+    m_projectPalette = loadedPalette;
+    m_selectedPaletteIndex = 0;
+    refreshProjectPaletteUi();
+    selectPaletteEntry(0);
 
     return true;
 }
