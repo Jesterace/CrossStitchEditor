@@ -1,0 +1,3 @@
+# Hashes of file build rules.
+66f52c889735b9be771f41dd1d939a07 CMakeFiles/crossstitcheditor_autogen
+e326511bbc3ea0dbd304add017439338 crossstitcheditor_autogen/timestamp
