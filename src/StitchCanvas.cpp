@@ -1,16 +1,29 @@
 #include "StitchCanvas.h"
 
+#include <cstdlib>
+#include <QFontMetrics>
 #include <QJsonArray>
+#include <QJsonValue>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QPoint>
 
+namespace {
+constexpr const char *CellFormatKey = "cellFormat";
+constexpr const char *CellFormatColorsOrNull = "color-or-null-v1";
+
+bool isEmptyCell(const QColor &color)
+{
+    return !color.isValid();
+}
+}
+
 StitchCanvas::StitchCanvas(QWidget *parent)
     : QWidget(parent)
 {
     m_cells.resize(m_gridWidth * m_gridHeight);
-    m_cells.fill(Qt::white);
+    m_cells.fill(QColor());
     updateCanvasSize();
     setMouseTracking(true);
 }
@@ -25,9 +38,15 @@ void StitchCanvas::setCurrentTool(Tool tool)
     m_currentTool = tool;
 }
 
+void StitchCanvas::setColorSymbols(const QHash<QString, QString> &colorSymbols)
+{
+    m_colorSymbols = colorSymbols;
+    update();
+}
+
 void StitchCanvas::clearPattern()
 {
-    m_cells.fill(Qt::white);
+    m_cells.fill(QColor());
     update();
 }
 
@@ -40,7 +59,7 @@ void StitchCanvas::resizePattern(int width, int height)
     m_gridWidth = width;
     m_gridHeight = height;
     m_cells.resize(m_gridWidth * m_gridHeight);
-    m_cells.fill(Qt::white);
+    m_cells.fill(QColor());
 
     updateCanvasSize();
     updateGeometry();
@@ -51,13 +70,18 @@ QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.5.00";
+    object["version"] = "0.7.00";
+    object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
 
     QJsonArray cells;
     for (const QColor &color : m_cells) {
-        cells.append(color.name(QColor::HexRgb));
+        if (isEmptyCell(color)) {
+            cells.append(QJsonValue(QJsonValue::Null));
+        } else {
+            cells.append(color.name(QColor::HexRgb));
+        }
     }
 
     object["cells"] = cells;
@@ -69,6 +93,7 @@ bool StitchCanvas::fromJson(const QJsonObject &object)
     const int width = object["width"].toInt();
     const int height = object["height"].toInt();
     const QJsonArray cells = object["cells"].toArray();
+    const bool usesExplicitEmptyCells = object[CellFormatKey].toString() == CellFormatColorsOrNull;
 
     if (width <= 0 || height <= 0) {
         return false;
@@ -81,10 +106,24 @@ bool StitchCanvas::fromJson(const QJsonObject &object)
     resizePattern(width, height);
 
     for (int i = 0; i < cells.size(); ++i) {
-        QColor color(cells[i].toString("#ffffff"));
+        const QJsonValue cell = cells[i];
+        QColor color;
+
+        if (cell.isNull() || (cell.isString() && cell.toString().isEmpty())) {
+            m_cells[i] = QColor();
+            continue;
+        }
+
+        color = QColor(cell.toString());
 
         if (!color.isValid()) {
-            color = Qt::white;
+            m_cells[i] = QColor();
+            continue;
+        }
+
+        if (!usesExplicitEmptyCells && color.name(QColor::HexRgb).compare("#ffffff", Qt::CaseInsensitive) == 0) {
+            m_cells[i] = QColor();
+            continue;
         }
 
         m_cells[i] = color;
@@ -98,6 +137,101 @@ bool StitchCanvas::fromJson(const QJsonObject &object)
 int StitchCanvas::cellIndex(int x, int y) const
 {
     return y * m_gridWidth + x;
+}
+
+bool StitchCanvas::cellFromPosition(const QPointF &position, int &gridX, int &gridY) const
+{
+    if (position.x() < 0 || position.y() < 0) {
+        return false;
+    }
+
+    gridX = static_cast<int>(position.x()) / m_cellSize;
+    gridY = static_cast<int>(position.y()) / m_cellSize;
+
+    return gridX >= 0 && gridX < m_gridWidth && gridY >= 0 && gridY < m_gridHeight;
+}
+
+bool StitchCanvas::isContinuousToolButton(Qt::MouseButton button) const
+{
+    return button == Qt::RightButton
+        || (button == Qt::LeftButton && (m_currentTool == Tool::Pencil || m_currentTool == Tool::Eraser));
+}
+
+void StitchCanvas::rememberAppliedCell(int gridX, int gridY, Qt::MouseButton button)
+{
+    m_lastAppliedGridX = gridX;
+    m_lastAppliedGridY = gridY;
+    m_lastAppliedButton = button;
+}
+
+void StitchCanvas::resetDragState()
+{
+    m_lastAppliedGridX = -1;
+    m_lastAppliedGridY = -1;
+    m_lastAppliedButton = Qt::NoButton;
+}
+
+bool StitchCanvas::applyToolAtCell(int gridX, int gridY, Qt::MouseButton button)
+{
+    const int index = cellIndex(gridX, gridY);
+
+    if (button == Qt::RightButton || (button == Qt::LeftButton && m_currentTool == Tool::Eraser)) {
+        if (isEmptyCell(m_cells[index])) {
+            return false;
+        }
+
+        m_cells[index] = QColor();
+        return true;
+    }
+
+    if (button == Qt::LeftButton && m_currentTool == Tool::Pencil) {
+        if (m_cells[index] == m_currentColor) {
+            return false;
+        }
+
+        m_cells[index] = m_currentColor;
+        return true;
+    }
+
+    if (button == Qt::LeftButton && m_currentTool == Tool::Fill) {
+        const QColor targetColor = m_cells[index];
+        if (targetColor == m_currentColor) {
+            return false;
+        }
+
+        floodFill(gridX, gridY, targetColor, m_currentColor);
+        return true;
+    }
+
+    return false;
+}
+
+bool StitchCanvas::applyToolAlongLine(int startX, int startY, int endX, int endY, Qt::MouseButton button)
+{
+    bool changed = false;
+    int currentX = startX;
+    int currentY = startY;
+    const int deltaX = std::abs(endX - startX);
+    const int deltaY = -std::abs(endY - startY);
+    const int stepX = startX < endX ? 1 : -1;
+    const int stepY = startY < endY ? 1 : -1;
+    int error = deltaX + deltaY;
+
+    while (currentX != endX || currentY != endY) {
+        const int doubledError = 2 * error;
+        if (doubledError >= deltaY) {
+            error += deltaY;
+            currentX += stepX;
+        }
+        if (doubledError <= deltaX) {
+            error += deltaX;
+            currentY += stepY;
+        }
+
+        changed = applyToolAtCell(currentX, currentY, button) || changed;
+    }
+
+    return changed;
 }
 
 void StitchCanvas::floodFill(int x, int y, const QColor &targetColor, const QColor &replacementColor)
@@ -135,18 +269,36 @@ void StitchCanvas::updateCanvasSize()
     setFixedSize(m_gridWidth * m_cellSize + 1, m_gridHeight * m_cellSize + 1);
 }
 
+QString StitchCanvas::symbolForColor(const QColor &color) const
+{
+    if (isEmptyCell(color)) {
+        return QString();
+    }
+
+    return m_colorSymbols.value(color.name(QColor::HexRgb).toLower());
+}
+
+QColor StitchCanvas::symbolTextColor(const QColor &fillColor) const
+{
+    const int brightness = (fillColor.red() * 299 + fillColor.green() * 587 + fillColor.blue() * 114) / 1000;
+    return brightness > 130 ? QColor("#111827") : QColor(Qt::white);
+}
+
 void StitchCanvas::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::TextAntialiasing, true);
     painter.fillRect(rect(), QColor("#d0d0d0"));
+    const QColor emptyCellColor("#f8fafc");
 
     for (int y = 0; y < m_gridHeight; ++y) {
         for (int x = 0; x < m_gridWidth; ++x) {
             QRect cellRect(x * m_cellSize, y * m_cellSize, m_cellSize, m_cellSize);
+            const QColor cellColor = m_cells[cellIndex(x, y)];
 
-            painter.fillRect(cellRect, m_cells[cellIndex(x, y)]);
+            painter.fillRect(cellRect, isEmptyCell(cellColor) ? emptyCellColor : cellColor);
             painter.setPen(QColor("#b0b0b0"));
             painter.drawRect(cellRect);
         }
@@ -159,33 +311,96 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
 
     painter.drawLine(centerX, 0, centerX, m_gridHeight * m_cellSize);
     painter.drawLine(0, centerY, m_gridWidth * m_cellSize, centerY);
+
+    QFont symbolFont = painter.font();
+    symbolFont.setBold(true);
+    symbolFont.setPixelSize(qMax(12, m_cellSize * 3 / 4));
+    painter.setFont(symbolFont);
+    const QFontMetrics symbolMetrics(symbolFont);
+
+    for (int y = 0; y < m_gridHeight; ++y) {
+        for (int x = 0; x < m_gridWidth; ++x) {
+            QRect cellRect(x * m_cellSize, y * m_cellSize, m_cellSize, m_cellSize);
+            const QColor cellColor = m_cells[cellIndex(x, y)];
+            const QString symbol = symbolForColor(cellColor);
+
+            if (!symbol.isEmpty()) {
+                painter.setPen(symbolTextColor(cellColor));
+                const QRect textBounds = symbolMetrics.boundingRect(symbol);
+                const int textX = cellRect.center().x() - textBounds.width() / 2 - textBounds.left();
+                const int textY = cellRect.center().y() - textBounds.height() / 2 - textBounds.top();
+                painter.drawText(textX, textY, symbol);
+            }
+        }
+    }
 }
 
 void StitchCanvas::mousePressEvent(QMouseEvent *event)
 {
-    int gridX = event->position().x() / m_cellSize;
-    int gridY = event->position().y() / m_cellSize;
+    resetDragState();
 
-    if (gridX < 0 || gridX >= m_gridWidth || gridY < 0 || gridY >= m_gridHeight) {
+    int gridX = 0;
+    int gridY = 0;
+    if (!cellFromPosition(event->position(), gridX, gridY)) {
         return;
     }
 
-    if (event->button() == Qt::RightButton) {
-        m_cells[cellIndex(gridX, gridY)] = Qt::white;
-    } else if (event->button() == Qt::LeftButton && m_currentTool == Tool::Pencil) {
-        m_cells[cellIndex(gridX, gridY)] = m_currentColor;
-    } else if (event->button() == Qt::LeftButton && m_currentTool == Tool::Eraser) {
-        m_cells[cellIndex(gridX, gridY)] = Qt::white;
-    } else if (event->button() == Qt::LeftButton && m_currentTool == Tool::Fill) {
-        const QColor targetColor = m_cells[cellIndex(gridX, gridY)];
-        if (targetColor == m_currentColor) {
-            return;
-        }
+    const Qt::MouseButton button = event->button();
+    if (button != Qt::LeftButton && button != Qt::RightButton) {
+        return;
+    }
 
-        floodFill(gridX, gridY, targetColor, m_currentColor);
+    const bool changed = applyToolAtCell(gridX, gridY, button);
+
+    if (isContinuousToolButton(button)) {
+        rememberAppliedCell(gridX, gridY, button);
+    }
+
+    if (changed) {
+        update();
+    }
+}
+
+void StitchCanvas::mouseMoveEvent(QMouseEvent *event)
+{
+    Qt::MouseButton button = Qt::NoButton;
+    if (event->buttons() & Qt::RightButton) {
+        button = Qt::RightButton;
+    } else if (event->buttons() & Qt::LeftButton) {
+        button = Qt::LeftButton;
+    }
+
+    if (!isContinuousToolButton(button)) {
+        return;
+    }
+
+    int gridX = 0;
+    int gridY = 0;
+    if (!cellFromPosition(event->position(), gridX, gridY)) {
+        resetDragState();
+        return;
+    }
+
+    if (gridX == m_lastAppliedGridX && gridY == m_lastAppliedGridY && button == m_lastAppliedButton) {
+        return;
+    }
+
+    bool changed = false;
+    if (m_lastAppliedGridX >= 0 && m_lastAppliedGridY >= 0 && button == m_lastAppliedButton) {
+        changed = applyToolAlongLine(m_lastAppliedGridX, m_lastAppliedGridY, gridX, gridY, button);
     } else {
-        return;
+        changed = applyToolAtCell(gridX, gridY, button);
     }
 
-    update();
+    rememberAppliedCell(gridX, gridY, button);
+
+    if (changed) {
+        update();
+    }
+}
+
+void StitchCanvas::mouseReleaseEvent(QMouseEvent *event)
+{
+    Q_UNUSED(event);
+    resetDragState();
 }

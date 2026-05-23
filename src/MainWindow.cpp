@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFormLayout>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QLabel>
@@ -25,7 +26,29 @@
 namespace {
 constexpr int DefaultPatternSize = 32;
 constexpr int MaxPatternSize = 300;
-constexpr const char *AppTitle = "CrossStitchEditor v0.6.00";
+constexpr const char *AppTitle = "CrossStitchEditor v0.7.00";
+
+struct PaletteEntry {
+    const char *name;
+    const char *hex;
+    const char *symbol;
+};
+
+constexpr PaletteEntry PaletteEntries[] = {
+    {"Blue", "#3b82f6", "●"},
+    {"Red", "#ef4444", "■"},
+    {"Green", "#22c55e", "▲"},
+    {"Yellow", "#eab308", "★"},
+    {"Purple", "#a855f7", "♣"},
+    {"Black", "#111827", "◆"},
+    {"White", "#ffffff", "○"}
+};
+
+QString chartTextColor(const QColor &color)
+{
+    const int brightness = (color.red() * 299 + color.green() * 587 + color.blue() * 114) / 1000;
+    return brightness > 130 ? "#111827" : "#ffffff";
+}
 }
 
 MainWindow::MainWindow(QWidget *parent)
@@ -47,6 +70,16 @@ void MainWindow::setupUi()
     auto *label = new QLabel(AppTitle, central);
 
     m_canvas = new StitchCanvas(central);
+
+    QHash<QString, QString> colorSymbols;
+    for (const auto &entry : PaletteEntries) {
+        if (QString(entry.symbol).isEmpty()) {
+            continue;
+        }
+
+        colorSymbols.insert(QColor(entry.hex).name(QColor::HexRgb).toLower(), entry.symbol);
+    }
+    m_canvas->setColorSymbols(colorSymbols);
 
     auto *toolBar = addToolBar("Tools");
     toolBar->setMovable(false);
@@ -81,28 +114,16 @@ void MainWindow::setupUi()
     }
 
     auto *paletteLayout = new QHBoxLayout();
+    for (const auto &entry : PaletteEntries) {
+        const QString buttonText = QString(entry.symbol).isEmpty()
+            ? QString(entry.name)
+            : QString("%1 %2").arg(entry.symbol, entry.name);
 
-    struct PaletteColor {
-        const char *name;
-        const char *hex;
-    };
-
-    const PaletteColor colors[] = {
-        {"Blue", "#3b82f6"},
-        {"Red", "#ef4444"},
-        {"Green", "#22c55e"},
-        {"Yellow", "#eab308"},
-        {"Purple", "#a855f7"},
-        {"Black", "#111827"},
-        {"White", "#ffffff"}
-    };
-
-    for (const auto &entry : colors) {
-        auto *button = new QPushButton(entry.name, central);
+        auto *button = new QPushButton(buttonText, central);
         button->setMinimumHeight(34);
         button->setStyleSheet(QString(
-            "QPushButton { background-color: %1; color: %2; border: 1px solid #555; padding: 6px; }"
-        ).arg(entry.hex, entry.hex == QString("#ffffff") ? "#000000" : "#ffffff"));
+            "QPushButton { background-color: %1; color: %2; border: 1px solid #555; padding: 6px; font-weight: 600; }"
+        ).arg(entry.hex, chartTextColor(QColor(entry.hex))));
 
         QColor color(entry.hex);
 
@@ -120,9 +141,47 @@ void MainWindow::setupUi()
     scrollArea->setWidget(m_canvas);
     scrollArea->setWidgetResizable(false);
 
+    auto *contentLayout = new QHBoxLayout();
+    contentLayout->addWidget(scrollArea, 1);
+
+    auto *legendLayout = new QVBoxLayout();
+    legendLayout->setSpacing(6);
+    auto *legendTitle = new QLabel("Legend", central);
+    legendTitle->setStyleSheet("font-weight: bold;");
+    legendLayout->addWidget(legendTitle);
+
+    for (const auto &entry : PaletteEntries) {
+        auto *row = new QHBoxLayout();
+        row->setSpacing(8);
+
+        auto *swatch = new QLabel(central);
+        swatch->setFixedSize(24, 18);
+        swatch->setStyleSheet(QString("background-color: %1; border: 1px solid #555;").arg(entry.hex));
+
+        auto *symbol = new QLabel(entry.symbol, central);
+        symbol->setFixedSize(24, 20);
+        symbol->setAlignment(Qt::AlignCenter);
+        symbol->setStyleSheet(
+            "background-color: #f9fafb; border: 1px solid #9ca3af; color: #111827; "
+            "font-size: 15px; font-weight: 700;"
+        );
+
+        auto *name = new QLabel(entry.name, central);
+        name->setMinimumWidth(72);
+
+        row->addWidget(swatch);
+        row->addWidget(symbol);
+        row->addWidget(name);
+        row->addStretch();
+        legendLayout->addLayout(row);
+    }
+
+    legendLayout->addStretch();
+    contentLayout->addLayout(legendLayout);
+
     layout->addWidget(label);
     layout->addLayout(paletteLayout);
-    layout->addWidget(scrollArea, 1);
+    layout->addLayout(contentLayout, 1);
 
     setCentralWidget(central);
     statusBar()->showMessage("Selected tool: Pencil | Selected color: Blue");
