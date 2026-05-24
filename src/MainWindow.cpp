@@ -63,8 +63,8 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.22";
-constexpr const char *AppTitle = "CrossStitchEditor v0.22";
+constexpr const char *AppVersion = "0.23";
+constexpr const char *AppTitle = "CrossStitchEditor v0.23";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -404,6 +404,8 @@ void MainWindow::setupUi()
     connect(m_canvas, &StitchCanvas::editAboutToChange, this, &MainWindow::pushUndoSnapshot);
     connect(m_canvas, &StitchCanvas::cellsChanged, this, &MainWindow::handleCanvasCellsChanged);
     connect(m_canvas, &StitchCanvas::zoomChanged, this, &MainWindow::updateZoomUi);
+    connect(m_canvas, &StitchCanvas::floatingPasteCommitRequested, this, &MainWindow::commitFloatingPaste);
+    connect(m_canvas, &StitchCanvas::floatingPasteCancelRequested, this, &MainWindow::cancelFloatingPaste);
 
     auto *zoomToolBar = addToolBar("Zoom");
     zoomToolBar->setMovable(false);
@@ -464,7 +466,8 @@ void MainWindow::setupUi()
         {"Pencil", ":/resources/icons/pencil.svg", StitchCanvas::Tool::Pencil},
         {"Eraser", ":/resources/icons/eraser.svg", StitchCanvas::Tool::Eraser},
         {"Fill", ":/resources/icons/fill.svg", StitchCanvas::Tool::Fill},
-        {"Select", ":/resources/icons/select.svg", StitchCanvas::Tool::Select}
+        {"Select", ":/resources/icons/select.svg", StitchCanvas::Tool::Select},
+        {"Move", ":/resources/icons/move.svg", StitchCanvas::Tool::Move}
     };
 
     for (const auto &entry : tools) {
@@ -481,11 +484,12 @@ void MainWindow::setupUi()
         if (entry.tool == StitchCanvas::Tool::Pencil) {
             button->setChecked(true);
         }
+        if (entry.tool == StitchCanvas::Tool::Move) {
+            m_moveToolButton = button;
+        }
 
         connect(button, &QToolButton::clicked, this, [this, entry]() {
-            m_canvas->setCurrentTool(entry.tool);
-            m_selectedToolName = entry.name;
-            updateSelectionStatus();
+            selectTool(entry.tool, QString::fromLatin1(entry.name));
         });
 
         toolLayout->addWidget(button, 0, Qt::AlignHCenter);
@@ -652,6 +656,26 @@ void MainWindow::selectPaletteEntry(int index)
     }
     m_selectedColorText = dmcColorText(entry);
     updatePaletteSelection();
+    updateSelectionStatus();
+}
+
+void MainWindow::selectTool(StitchCanvas::Tool tool, const QString &name)
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    if (m_canvas->hasFloatingPaste() && tool != StitchCanvas::Tool::Move) {
+        cancelFloatingPaste();
+    }
+
+    m_canvas->setCurrentTool(tool);
+    m_selectedToolName = name;
+
+    if (tool == StitchCanvas::Tool::Move && m_moveToolButton != nullptr) {
+        m_moveToolButton->setChecked(true);
+    }
+
     updateSelectionStatus();
 }
 
@@ -945,6 +969,15 @@ void MainWindow::setProjectDirty(bool dirty)
 
 bool MainWindow::maybeSaveUnsavedChanges()
 {
+    if (m_canvas != nullptr && m_canvas->hasFloatingPaste()) {
+        QMessageBox::warning(
+            this,
+            "Floating Paste Active",
+            "Commit or cancel the floating paste before continuing."
+        );
+        return false;
+    }
+
     if (!m_isDirty) {
         return true;
     }
@@ -1265,6 +1298,12 @@ void MainWindow::updateZoomUi()
 
 void MainWindow::undo()
 {
+    if (m_canvas != nullptr && m_canvas->hasFloatingPaste()) {
+        cancelFloatingPaste();
+        statusBar()->showMessage("Floating paste canceled");
+        return;
+    }
+
     if (m_undoStack.isEmpty()) {
         return;
     }
@@ -1279,6 +1318,12 @@ void MainWindow::undo()
 
 void MainWindow::redo()
 {
+    if (m_canvas != nullptr && m_canvas->hasFloatingPaste()) {
+        cancelFloatingPaste();
+        statusBar()->showMessage("Floating paste canceled");
+        return;
+    }
+
     if (m_redoStack.isEmpty()) {
         return;
     }
@@ -1309,6 +1354,12 @@ void MainWindow::selectAll()
 void MainWindow::clearSelection()
 {
     if (m_canvas == nullptr) {
+        return;
+    }
+
+    if (m_canvas->hasFloatingPaste()) {
+        cancelFloatingPaste();
+        statusBar()->showMessage("Floating paste canceled");
         return;
     }
 
@@ -1374,6 +1425,10 @@ void MainWindow::cutSelection()
 
 void MainWindow::pasteClipboard()
 {
+    if (m_canvas == nullptr) {
+        return;
+    }
+
     if (!m_clipboard.isValid()) {
         if (!clipboardImage().isNull()) {
             pasteImageFromClipboard();
@@ -1384,35 +1439,13 @@ void MainWindow::pasteClipboard()
         return;
     }
 
-    QPoint targetCell;
-    if (m_canvas->hasSelection()) {
-        targetCell = m_canvas->selectionRect().topLeft();
-    } else if (m_canvas->hasLastClickedCell()) {
-        targetCell = m_canvas->lastClickedCell();
-    } else {
-        statusBar()->showMessage("Click a target cell or select an area before pasting");
-        return;
-    }
-
-    pushUndoSnapshot();
-    const bool paletteChanged = restoreClipboardPaletteColors();
-
     StitchCanvas::CellBlock block;
     block.width = m_clipboard.width;
     block.height = m_clipboard.height;
     block.cells = m_clipboard.cells;
 
-    const bool cellsChanged = m_canvas->pasteCellBlock(block, targetCell);
-    if (!paletteChanged && !cellsChanged) {
-        popUndoSnapshot();
-        statusBar()->showMessage("Paste did not change the pattern");
-        return;
-    }
-
-    if (paletteChanged) {
-        setProjectDirty(true);
-    }
-    statusBar()->showMessage(QString("Pasted %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height));
+    startFloatingPaste(block, pasteTargetCell(), m_clipboard.paletteEntries);
+    statusBar()->showMessage("Floating paste: drag or arrow keys to move, Enter to place, Esc to cancel");
 }
 
 void MainWindow::pasteImageFromClipboard()
@@ -1431,15 +1464,7 @@ void MainWindow::pasteImageFromClipboard()
         return;
     }
 
-    QPoint targetCell;
-    if (m_canvas->hasSelection()) {
-        targetCell = m_canvas->selectionRect().topLeft();
-    } else if (m_canvas->hasLastClickedCell()) {
-        targetCell = m_canvas->lastClickedCell();
-    } else {
-        statusBar()->showMessage("Click a target cell or select an area before pasting an image");
-        return;
-    }
+    const QPoint targetCell = pasteTargetCell();
 
     ImportImageDialog dialog(
         image.width(),
@@ -1482,46 +1507,102 @@ void MainWindow::pasteImageFromClipboard()
     block.height = result.height;
     block.cells = result.cells;
 
+    startFloatingPaste(block, targetCell, paletteEntriesUsedByCells(result.paletteEntries, result.cells));
+    statusBar()->showMessage("Floating paste: drag or arrow keys to move, Enter to place, Esc to cancel");
+}
+
+QPoint MainWindow::pasteTargetCell() const
+{
+    if (m_canvas == nullptr) {
+        return QPoint(0, 0);
+    }
+
+    if (m_canvas->hasSelection()) {
+        return m_canvas->selectionRect().topLeft();
+    }
+
+    if (m_canvas->hasLastClickedCell()) {
+        return m_canvas->lastClickedCell();
+    }
+
+    return QPoint(0, 0);
+}
+
+void MainWindow::startFloatingPaste(
+    const StitchCanvas::CellBlock &block,
+    const QPoint &topLeft,
+    const QVector<ProjectPaletteEntry> &paletteEntries
+)
+{
+    if (m_canvas == nullptr || !block.isValid()) {
+        return;
+    }
+
+    if (m_canvas->hasFloatingPaste()) {
+        m_canvas->cancelFloatingPaste();
+    }
+
+    m_floatingPastePaletteEntries = paletteEntries;
+    m_canvas->startFloatingPaste(block, topLeft);
+    selectTool(StitchCanvas::Tool::Move, QStringLiteral("Move"));
+}
+
+void MainWindow::commitFloatingPaste()
+{
+    if (m_canvas == nullptr || !m_canvas->hasFloatingPaste()) {
+        return;
+    }
+
     pushUndoSnapshot();
 
     bool paletteChanged = false;
-    if (dialog.paletteMode() == ImportPaletteMode::MatchToDmcColors) {
-        QString paletteError;
-        if (!addMissingPaletteEntries(
-                paletteEntriesUsedByCells(result.paletteEntries, result.cells),
-                &paletteChanged,
-                &paletteError
-            )) {
-            popUndoSnapshot();
-            QMessageBox::warning(
-                this,
-                "Paste Image from Clipboard",
-                paletteError.isEmpty()
-                    ? QString("Could not add the DMC colors needed for the pasted image.")
-                    : paletteError
-            );
-            return;
-        }
+    QString paletteError;
+    if (!addMissingPaletteEntries(m_floatingPastePaletteEntries, &paletteChanged, &paletteError)) {
+        popUndoSnapshot();
+        QMessageBox::warning(
+            this,
+            "Commit Paste Failed",
+            paletteError.isEmpty()
+                ? QString("Could not add the project colors needed for the pasted cells.")
+                : paletteError
+        );
+        return;
     }
 
-    const bool cellsChanged = m_canvas->pasteCellBlock(block, targetCell);
+    const bool cellsChanged = m_canvas->commitFloatingPaste();
+    m_floatingPastePaletteEntries.clear();
+
     if (!paletteChanged && !cellsChanged) {
         popUndoSnapshot();
-        statusBar()->showMessage("Pasted image did not change the pattern");
+        statusBar()->showMessage("Floating paste committed; no pattern changes");
         return;
     }
 
     if (paletteChanged) {
         setProjectDirty(true);
     }
+    statusBar()->showMessage("Floating paste committed");
+}
 
-    statusBar()->showMessage(
-        QString("Pasted clipboard image as %1 x %2 stitches").arg(result.width).arg(result.height)
-    );
+void MainWindow::cancelFloatingPaste()
+{
+    if (m_canvas == nullptr || !m_canvas->hasFloatingPaste()) {
+        m_floatingPastePaletteEntries.clear();
+        return;
+    }
+
+    m_canvas->cancelFloatingPaste();
+    m_floatingPastePaletteEntries.clear();
 }
 
 void MainWindow::deleteSelection()
 {
+    if (m_canvas != nullptr && m_canvas->hasFloatingPaste()) {
+        cancelFloatingPaste();
+        statusBar()->showMessage("Floating paste canceled");
+        return;
+    }
+
     if (!m_canvas->hasSelection()) {
         statusBar()->showMessage("No selection to delete");
         return;
@@ -1573,59 +1654,6 @@ bool MainWindow::copySelectionToClipboard()
         QString("Copied %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height)
     );
     return true;
-}
-
-bool MainWindow::restoreClipboardPaletteColors()
-{
-    QSet<QString> requiredHexes;
-    for (const QColor &cellColor : m_clipboard.cells) {
-        if (cellColor.isValid()) {
-            requiredHexes.insert(normalizedHex(cellColor.name(QColor::HexRgb)));
-        }
-    }
-
-    bool changed = false;
-    for (const QString &hex : requiredHexes) {
-        if (findPaletteEntryByHex(hex) >= 0) {
-            continue;
-        }
-
-        ProjectPaletteEntry entry;
-        for (const ProjectPaletteEntry &copiedEntry : m_clipboard.paletteEntries) {
-            if (normalizedHex(copiedEntry.hex) == hex) {
-                entry = copiedEntry;
-                break;
-            }
-        }
-
-        if (entry.code.isEmpty()) {
-            entry.code = QString("HEX%1").arg(hex.mid(1));
-            entry.name = QString("Pasted %1").arg(hex);
-            entry.hex = hex;
-        }
-
-        entry.code = uniquePasteCode(entry.code, hex);
-        entry.hex = hex;
-        if (entry.name.trimmed().isEmpty()) {
-            entry.name = QString("Pasted %1").arg(hex);
-        }
-        entry.symbol = normalizedSymbolToken(entry.symbol, m_projectPalette.size());
-        if (symbolIsInUse(entry.symbol)) {
-            entry.symbol = nextAvailableSymbol();
-        }
-
-        m_projectPalette.append(entry);
-        changed = true;
-    }
-
-    if (changed) {
-        rebuildPaletteSwatches();
-        rebuildLegend();
-        updateCanvasColorSymbols();
-        updatePaletteSelection();
-    }
-
-    return changed;
 }
 
 QImage MainWindow::clipboardImage() const
@@ -2008,6 +2036,10 @@ void MainWindow::savePatternAs()
 
 bool MainWindow::saveCurrentProject()
 {
+    if (!ensureNoFloatingPasteForSave()) {
+        return false;
+    }
+
     if (m_currentFilePath.isEmpty()) {
         return saveProjectAs();
     }
@@ -2024,6 +2056,10 @@ bool MainWindow::saveCurrentProject()
 
 bool MainWindow::saveProjectAs()
 {
+    if (!ensureNoFloatingPasteForSave()) {
+        return false;
+    }
+
     const QString filePath = QFileDialog::getSaveFileName(
         this,
         "Save Pattern",
@@ -2051,6 +2087,20 @@ bool MainWindow::saveProjectAs()
     return true;
 }
 
+bool MainWindow::ensureNoFloatingPasteForSave()
+{
+    if (m_canvas == nullptr || !m_canvas->hasFloatingPaste()) {
+        return true;
+    }
+
+    QMessageBox::warning(
+        this,
+        "Save Pattern",
+        "Commit or cancel the floating paste before saving."
+    );
+    return false;
+}
+
 void MainWindow::exportPrintablePdf()
 {
     exportPdf(PdfExportMode::Printable);
@@ -2064,6 +2114,15 @@ void MainWindow::exportPatternKeeperPdf()
 void MainWindow::exportPdf(PdfExportMode mode)
 {
     if (m_canvas == nullptr) {
+        return;
+    }
+
+    if (m_canvas->hasFloatingPaste()) {
+        QMessageBox::warning(
+            this,
+            "Export PDF",
+            "Commit or cancel the floating paste before exporting."
+        );
         return;
     }
 

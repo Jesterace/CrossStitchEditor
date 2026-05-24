@@ -5,6 +5,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMainWindow>
+#include <QPoint>
 #include <QString>
 #include <QVector>
 
@@ -18,6 +19,7 @@ class QGridLayout;
 class QLabel;
 class QPushButton;
 class QTableWidget;
+class QToolButton;
 class QWidget;
 
 struct ProjectPaletteEntry {
@@ -77,6 +79,7 @@ private:
     void setupUi();
     void setupMenus();
     void selectPaletteEntry(int index);
+    void selectTool(StitchCanvas::Tool tool, const QString &name);
     void openAddColorDialog();
     void addOrSelectColor(const QString &code, const QString &name, const QString &hex);
     void removeSelectedColor();
@@ -112,6 +115,8 @@ private:
     void cutSelection();
     void pasteClipboard();
     void pasteImageFromClipboard();
+    void commitFloatingPaste();
+    void cancelFloatingPaste();
     void deleteSelection();
     void zoomIn();
     void zoomOut();
@@ -122,12 +127,18 @@ private:
     bool saveProjectAs();
     bool writePatternFile(const QString &filePath);
     bool readPatternFile(const QString &filePath);
+    bool ensureNoFloatingPasteForSave();
+    QPoint pasteTargetCell() const;
+    void startFloatingPaste(
+        const StitchCanvas::CellBlock &block,
+        const QPoint &topLeft,
+        const QVector<ProjectPaletteEntry> &paletteEntries
+    );
     ImportConversionResult convertImportedImage(const QImage &image, const ImportImageSettings &settings) const;
     QVector<ProjectPaletteEntry> dmcPaletteFromImage(const QImage &scaledImage, int maxColors) const;
     QColor nearestPaletteColor(const QColor &color) const;
     QColor nearestPaletteColor(const QColor &color, const QVector<ProjectPaletteEntry> &palette) const;
     bool copySelectionToClipboard();
-    bool restoreClipboardPaletteColors();
     QImage clipboardImage() const;
     bool addMissingPaletteEntries(
         const QVector<ProjectPaletteEntry> &entries,
@@ -154,8 +165,10 @@ private:
     QAction *m_zoomInAction = nullptr;
     QAction *m_zoomOutAction = nullptr;
     QAction *m_resetZoomAction = nullptr;
+    QToolButton *m_moveToolButton = nullptr;
     QVector<QPushButton *> m_colorSwatches;
     QVector<ProjectPaletteEntry> m_projectPalette;
+    QVector<ProjectPaletteEntry> m_floatingPastePaletteEntries;
     CopiedCellBlock m_clipboard;
     QVector<ProjectSnapshot> m_undoStack;
     QVector<ProjectSnapshot> m_redoStack;

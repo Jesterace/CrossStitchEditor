@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(CrossStitchEditor VERSION 0.22 LANGUAGES CXX)
+project(CrossStitchEditor VERSION 0.23 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,6 +32,7 @@ qt_add_resources(crossstitcheditor "app_icons"
     FILES
         resources/icons/eraser.svg
         resources/icons/fill.svg
+        resources/icons/move.svg
         resources/icons/pencil.svg
         resources/icons/select.svg
         data/dmc_colors.tsv

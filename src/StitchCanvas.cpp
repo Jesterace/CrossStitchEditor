@@ -7,6 +7,7 @@
 #include <QIcon>
 #include <QJsonArray>
 #include <QJsonValue>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPaintEvent>
@@ -46,6 +47,7 @@ StitchCanvas::StitchCanvas(QWidget *parent)
     m_cells.resize(m_gridWidth * m_gridHeight);
     m_cells.fill(QColor());
     updateCanvasSize();
+    setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     updateToolCursor();
 }
@@ -59,6 +61,7 @@ void StitchCanvas::setCurrentTool(Tool tool)
 {
     m_currentTool = tool;
     resetDragState();
+    m_isDraggingFloatingPaste = false;
     m_isSelecting = false;
     m_mouseEditSnapshotTaken = false;
     updateToolCursor();
@@ -79,6 +82,9 @@ void StitchCanvas::updateToolCursor()
     case Tool::Select:
         setCursor(toolCursorFromIcon(":/resources/icons/select.svg", 6, 6, Qt::CrossCursor));
         break;
+    case Tool::Move:
+        setCursor(Qt::ArrowCursor);
+        break;
     }
 }
 
@@ -90,6 +96,7 @@ void StitchCanvas::setColorSymbols(const QHash<QString, QString> &colorSymbols)
 
 void StitchCanvas::clearPattern()
 {
+    clearFloatingPasteState();
     m_cells.fill(QColor());
     clearSelection();
     update();
@@ -111,6 +118,7 @@ void StitchCanvas::resizePattern(int width, int height)
     m_selectionAnchor = QPoint(-1, -1);
     m_selectionCurrent = QPoint(-1, -1);
     m_lastClickedCell = QPoint(-1, -1);
+    clearFloatingPasteState();
 
     updateCanvasSize();
     updateGeometry();
@@ -133,6 +141,7 @@ bool StitchCanvas::setPatternFromCells(int width, int height, const QVector<QCol
     m_selectionCurrent = QPoint(-1, -1);
     m_lastClickedCell = QPoint(-1, -1);
     m_mouseEditSnapshotTaken = false;
+    clearFloatingPasteState();
     resetDragState();
 
     updateCanvasSize();
@@ -309,6 +318,70 @@ bool StitchCanvas::pasteCellBlock(const CellBlock &block, const QPoint &topLeft)
     return changed;
 }
 
+bool StitchCanvas::hasFloatingPaste() const
+{
+    return m_hasFloatingPaste;
+}
+
+void StitchCanvas::startFloatingPaste(const CellBlock &block, const QPoint &topLeft)
+{
+    if (!block.isValid()) {
+        return;
+    }
+
+    m_floatingPasteBlock = block;
+    m_floatingPasteTopLeft = clampedFloatingPasteTopLeft(topLeft);
+    m_floatingPasteDragOffset = QPoint(0, 0);
+    m_hasFloatingPaste = true;
+    m_isDraggingFloatingPaste = false;
+    m_hasSelection = false;
+    m_isSelecting = false;
+    m_selectionAnchor = QPoint(-1, -1);
+    m_selectionCurrent = QPoint(-1, -1);
+    resetDragState();
+    setFocus(Qt::ShortcutFocusReason);
+    update();
+}
+
+bool StitchCanvas::commitFloatingPaste()
+{
+    if (!m_hasFloatingPaste || !m_floatingPasteBlock.isValid()) {
+        return false;
+    }
+
+    const CellBlock block = m_floatingPasteBlock;
+    const QPoint topLeft = m_floatingPasteTopLeft;
+    clearFloatingPasteState();
+    const bool changed = pasteCellBlock(block, topLeft);
+    update();
+    return changed;
+}
+
+void StitchCanvas::cancelFloatingPaste()
+{
+    if (!m_hasFloatingPaste) {
+        return;
+    }
+
+    clearFloatingPasteState();
+    update();
+}
+
+void StitchCanvas::moveFloatingPaste(int deltaX, int deltaY)
+{
+    if (!m_hasFloatingPaste || (deltaX == 0 && deltaY == 0)) {
+        return;
+    }
+
+    const QPoint moved = clampedFloatingPasteTopLeft(m_floatingPasteTopLeft + QPoint(deltaX, deltaY));
+    if (moved == m_floatingPasteTopLeft) {
+        return;
+    }
+
+    m_floatingPasteTopLeft = moved;
+    update();
+}
+
 bool StitchCanvas::hasLastClickedCell() const
 {
     return validGridRect().contains(m_lastClickedCell);
@@ -381,6 +454,7 @@ void StitchCanvas::restorePatternSnapshot(const PatternSnapshot &snapshot)
     m_selectionCurrent = snapshot.selectionCurrent;
     m_lastClickedCell = snapshot.lastClickedCell;
     m_mouseEditSnapshotTaken = false;
+    clearFloatingPasteState();
 
     updateCanvasSize();
     updateGeometry();
@@ -392,7 +466,7 @@ QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.22";
+    object["version"] = "0.23";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
@@ -569,6 +643,43 @@ QRect StitchCanvas::validGridRect() const
     return QRect(0, 0, m_gridWidth, m_gridHeight);
 }
 
+QPoint StitchCanvas::clampedFloatingPasteTopLeft(const QPoint &topLeft) const
+{
+    if (!m_floatingPasteBlock.isValid() || m_gridWidth <= 0 || m_gridHeight <= 0) {
+        return QPoint(0, 0);
+    }
+
+    const int minX = m_floatingPasteBlock.width <= m_gridWidth ? 0 : m_gridWidth - m_floatingPasteBlock.width;
+    const int maxX = m_floatingPasteBlock.width <= m_gridWidth ? m_gridWidth - m_floatingPasteBlock.width : 0;
+    const int minY = m_floatingPasteBlock.height <= m_gridHeight ? 0 : m_gridHeight - m_floatingPasteBlock.height;
+    const int maxY = m_floatingPasteBlock.height <= m_gridHeight ? m_gridHeight - m_floatingPasteBlock.height : 0;
+
+    return QPoint(qBound(minX, topLeft.x(), maxX), qBound(minY, topLeft.y(), maxY));
+}
+
+QRect StitchCanvas::floatingPasteRect() const
+{
+    if (!m_hasFloatingPaste || !m_floatingPasteBlock.isValid()) {
+        return QRect();
+    }
+
+    return QRect(m_floatingPasteTopLeft, QSize(m_floatingPasteBlock.width, m_floatingPasteBlock.height));
+}
+
+bool StitchCanvas::floatingPasteContainsCell(const QPoint &cell) const
+{
+    return floatingPasteRect().contains(cell);
+}
+
+void StitchCanvas::clearFloatingPasteState()
+{
+    m_hasFloatingPaste = false;
+    m_isDraggingFloatingPaste = false;
+    m_floatingPasteTopLeft = QPoint(0, 0);
+    m_floatingPasteDragOffset = QPoint(0, 0);
+    m_floatingPasteBlock = CellBlock();
+}
+
 StitchCanvas::CellBlock StitchCanvas::cellBlockForRect(const QRect &gridRect) const
 {
     const QRect clippedRect = gridRect.intersected(validGridRect());
@@ -694,6 +805,98 @@ QString StitchCanvas::symbolForColor(const QColor &color) const
     return m_colorSymbols.value(color.name(QColor::HexRgb).toLower());
 }
 
+void StitchCanvas::drawStitchSymbolInCell(QPainter &painter, const QColor &cellColor, const QRectF &cellRect) const
+{
+    const QString symbol = symbolForColor(cellColor);
+    if (symbol.isEmpty()) {
+        return;
+    }
+
+    StitchSymbols::drawStitchSymbol(
+        painter,
+        symbol,
+        cellRect.adjusted(1.0, 1.0, -1.0, -1.0),
+        StitchSymbols::symbolInkColor(cellColor)
+    );
+}
+
+void StitchCanvas::drawFloatingPaste(QPainter &painter, const QPoint &origin, int cellSize, const QColor &emptyCellColor) const
+{
+    if (!m_hasFloatingPaste || !m_floatingPasteBlock.isValid()) {
+        return;
+    }
+
+    const QRect visiblePasteRect = floatingPasteRect().intersected(validGridRect());
+    if (!visiblePasteRect.isValid() || visiblePasteRect.isEmpty()) {
+        return;
+    }
+
+    painter.save();
+    painter.setRenderHint(QPainter::TextAntialiasing, true);
+
+    const QColor emptyPreviewColor(emptyCellColor.red(), emptyCellColor.green(), emptyCellColor.blue(), 230);
+    const QColor previewGridColor(217, 119, 6, 145);
+
+    for (int gridY = visiblePasteRect.top(); gridY <= visiblePasteRect.bottom(); ++gridY) {
+        for (int gridX = visiblePasteRect.left(); gridX <= visiblePasteRect.right(); ++gridX) {
+            const int blockX = gridX - m_floatingPasteTopLeft.x();
+            const int blockY = gridY - m_floatingPasteTopLeft.y();
+            const QColor pastedColor = m_floatingPasteBlock.cells[blockY * m_floatingPasteBlock.width + blockX];
+            const QRectF cellRect(
+                origin.x() + gridX * cellSize,
+                origin.y() + gridY * cellSize,
+                cellSize,
+                cellSize
+            );
+
+            if (isEmptyCell(pastedColor)) {
+                painter.fillRect(cellRect, emptyPreviewColor);
+            } else {
+                painter.fillRect(cellRect, pastedColor);
+                drawStitchSymbolInCell(painter, pastedColor, cellRect);
+            }
+
+            painter.setPen(QPen(previewGridColor, qMax<qreal>(1.0, cellSize * 0.035)));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRect(cellRect.adjusted(0.5, 0.5, -0.5, -0.5));
+        }
+    }
+
+    const QRectF outlineRect(
+        origin.x() + visiblePasteRect.left() * cellSize,
+        origin.y() + visiblePasteRect.top() * cellSize,
+        visiblePasteRect.width() * cellSize,
+        visiblePasteRect.height() * cellSize
+    );
+    painter.fillRect(outlineRect.adjusted(1.0, 1.0, -1.0, -1.0), QColor(245, 158, 11, 34));
+
+    QPen outlinePen(QColor("#d97706"), qBound(2, cellSize / 7, 5));
+    outlinePen.setStyle(Qt::DashDotLine);
+    painter.setPen(outlinePen);
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(outlineRect.adjusted(1.0, 1.0, -1.0, -1.0));
+
+    const qreal handleSize = qBound<qreal>(4.0, cellSize * 0.28, 10.0);
+    const QVector<QPointF> handleCenters = {
+        outlineRect.topLeft(),
+        outlineRect.topRight(),
+        outlineRect.bottomLeft(),
+        outlineRect.bottomRight()
+    };
+    painter.setPen(QPen(QColor("#92400e"), 1.0));
+    painter.setBrush(QColor("#fbbf24"));
+    for (const QPointF &center : handleCenters) {
+        const QRectF handleRect(
+            center.x() - handleSize / 2.0,
+            center.y() - handleSize / 2.0,
+            handleSize,
+            handleSize
+        );
+        painter.drawRect(handleRect);
+    }
+    painter.restore();
+}
+
 void StitchCanvas::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
@@ -776,19 +979,12 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
             for (int x = 0; x < m_gridWidth; ++x) {
                 QRect cellRect(origin.x() + x * cellSize, origin.y() + y * cellSize, cellSize, cellSize);
                 const QColor cellColor = m_cells[cellIndex(x, y)];
-                const QString symbol = symbolForColor(cellColor);
-
-                if (!symbol.isEmpty()) {
-                    StitchSymbols::drawStitchSymbol(
-                        painter,
-                        symbol,
-                        QRectF(cellRect).adjusted(1.0, 1.0, -1.0, -1.0),
-                        StitchSymbols::symbolInkColor(cellColor)
-                    );
-                }
+                drawStitchSymbolInCell(painter, cellColor, QRectF(cellRect));
             }
         }
     }
+
+    drawFloatingPaste(painter, origin, cellSize, emptyCellColor);
 
     if (m_hasSelection) {
         const QRect selectedCells = selectionRect();
@@ -811,8 +1007,47 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
     }
 }
 
+void StitchCanvas::keyPressEvent(QKeyEvent *event)
+{
+    if (m_hasFloatingPaste) {
+        const int step = (event->modifiers() & Qt::ShiftModifier) ? 10 : 1;
+        switch (event->key()) {
+        case Qt::Key_Left:
+            moveFloatingPaste(-step, 0);
+            event->accept();
+            return;
+        case Qt::Key_Right:
+            moveFloatingPaste(step, 0);
+            event->accept();
+            return;
+        case Qt::Key_Up:
+            moveFloatingPaste(0, -step);
+            event->accept();
+            return;
+        case Qt::Key_Down:
+            moveFloatingPaste(0, step);
+            event->accept();
+            return;
+        case Qt::Key_Enter:
+        case Qt::Key_Return:
+            emit floatingPasteCommitRequested();
+            event->accept();
+            return;
+        case Qt::Key_Escape:
+            emit floatingPasteCancelRequested();
+            event->accept();
+            return;
+        default:
+            break;
+        }
+    }
+
+    QWidget::keyPressEvent(event);
+}
+
 void StitchCanvas::mousePressEvent(QMouseEvent *event)
 {
+    setFocus(Qt::MouseFocusReason);
     resetDragState();
     m_mouseEditSnapshotTaken = false;
 
@@ -825,6 +1060,14 @@ void StitchCanvas::mousePressEvent(QMouseEvent *event)
 
     const Qt::MouseButton button = event->button();
     if (button != Qt::LeftButton && button != Qt::RightButton) {
+        return;
+    }
+
+    if (m_hasFloatingPaste) {
+        if (m_currentTool == Tool::Move && button == Qt::LeftButton && floatingPasteContainsCell(QPoint(gridX, gridY))) {
+            m_isDraggingFloatingPaste = true;
+            m_floatingPasteDragOffset = QPoint(gridX, gridY) - m_floatingPasteTopLeft;
+        }
         return;
     }
 
@@ -855,6 +1098,21 @@ void StitchCanvas::mousePressEvent(QMouseEvent *event)
 
 void StitchCanvas::mouseMoveEvent(QMouseEvent *event)
 {
+    if (m_hasFloatingPaste && m_isDraggingFloatingPaste && m_currentTool == Tool::Move) {
+        int gridX = 0;
+        int gridY = 0;
+        if (!cellFromPosition(event->position(), gridX, gridY)) {
+            return;
+        }
+
+        const QPoint moved = clampedFloatingPasteTopLeft(QPoint(gridX, gridY) - m_floatingPasteDragOffset);
+        if (moved != m_floatingPasteTopLeft) {
+            m_floatingPasteTopLeft = moved;
+            update();
+        }
+        return;
+    }
+
     Qt::MouseButton button = Qt::NoButton;
     if (event->buttons() & Qt::RightButton) {
         button = Qt::RightButton;
@@ -909,6 +1167,11 @@ void StitchCanvas::mouseMoveEvent(QMouseEvent *event)
 
 void StitchCanvas::mouseReleaseEvent(QMouseEvent *event)
 {
+    if (m_hasFloatingPaste && m_isDraggingFloatingPaste && event->button() == Qt::LeftButton) {
+        m_isDraggingFloatingPaste = false;
+        return;
+    }
+
     if (m_currentTool == Tool::Select && event->button() == Qt::LeftButton) {
         int gridX = 0;
         int gridY = 0;

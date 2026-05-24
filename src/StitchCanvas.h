@@ -10,6 +10,8 @@
 #include <QVector>
 #include <QWidget>
 
+class QKeyEvent;
+
 class StitchCanvas : public QWidget
 {
     Q_OBJECT
@@ -19,7 +21,8 @@ public:
         Pencil,
         Eraser,
         Fill,
-        Select
+        Select,
+        Move
     };
 
     struct CellBlock {
@@ -67,6 +70,11 @@ public:
     void selectAll();
     void clearSelection();
     bool pasteCellBlock(const CellBlock &block, const QPoint &topLeft);
+    bool hasFloatingPaste() const;
+    void startFloatingPaste(const CellBlock &block, const QPoint &topLeft);
+    bool commitFloatingPaste();
+    void cancelFloatingPaste();
+    void moveFloatingPaste(int deltaX, int deltaY);
     bool hasLastClickedCell() const;
     QPoint lastClickedCell() const;
     int zoomPercent() const;
@@ -84,9 +92,12 @@ signals:
     void editAboutToChange();
     void cellsChanged();
     void zoomChanged(int percent);
+    void floatingPasteCommitRequested();
+    void floatingPasteCancelRequested();
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
@@ -105,6 +116,11 @@ private:
     QPoint m_selectionCurrent = QPoint(-1, -1);
     QPoint m_lastClickedCell = QPoint(-1, -1);
     bool m_mouseEditSnapshotTaken = false;
+    bool m_hasFloatingPaste = false;
+    bool m_isDraggingFloatingPaste = false;
+    QPoint m_floatingPasteTopLeft = QPoint(0, 0);
+    QPoint m_floatingPasteDragOffset = QPoint(0, 0);
+    CellBlock m_floatingPasteBlock;
 
     QColor m_currentColor = QColor("#2696B6");
     Tool m_currentTool = Tool::Pencil;
@@ -128,5 +144,11 @@ private:
     CellBlock cellBlockForRect(const QRect &gridRect) const;
     bool clearCellsInRect(const QRect &gridRect);
     QString symbolForColor(const QColor &color) const;
+    QPoint clampedFloatingPasteTopLeft(const QPoint &topLeft) const;
+    QRect floatingPasteRect() const;
+    bool floatingPasteContainsCell(const QPoint &cell) const;
+    void clearFloatingPasteState();
+    void drawStitchSymbolInCell(QPainter &painter, const QColor &cellColor, const QRectF &cellRect) const;
+    void drawFloatingPaste(QPainter &painter, const QPoint &origin, int cellSize, const QColor &emptyCellColor) const;
     void updateCanvasSize();
 };
