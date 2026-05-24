@@ -89,6 +89,7 @@ private:
 
     void newPattern();
     void importImage();
+    void exportPdf();
     void openPattern();
     void savePattern();
     void savePatternAs();

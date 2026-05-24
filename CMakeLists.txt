@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(CrossStitchEditor VERSION 0.17.00 LANGUAGES CXX)
+project(CrossStitchEditor VERSION 0.18.00 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Svg)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Svg PrintSupport)
 
 qt_standard_project_setup()
 
@@ -33,4 +33,4 @@ qt_add_resources(crossstitcheditor "app_icons"
         data/dmc_colors.tsv
 )
 
-target_link_libraries(crossstitcheditor PRIVATE Qt6::Widgets Qt6::Svg)
+target_link_libraries(crossstitcheditor PRIVATE Qt6::Widgets Qt6::Svg Qt6::PrintSupport)

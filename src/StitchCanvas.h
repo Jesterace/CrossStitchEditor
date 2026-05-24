@@ -111,6 +111,9 @@ private:
     QVector<QColor> m_cells;
 
     int effectiveCellSize() const;
+    int chartLeftMargin() const;
+    int chartTopMargin() const;
+    QPoint chartOrigin() const;
     int cellIndex(int x, int y) const;
     bool cellFromPosition(const QPointF &position, int &gridX, int &gridY) const;
     bool isContinuousToolButton(Qt::MouseButton button) const;
