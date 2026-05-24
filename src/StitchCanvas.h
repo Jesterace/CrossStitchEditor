@@ -71,6 +71,7 @@ public:
     void clearSelection();
     bool pasteCellBlock(const CellBlock &block, const QPoint &topLeft);
     bool hasFloatingPaste() const;
+    bool floatingPasteIsSelectionMove() const;
     void startFloatingPaste(const CellBlock &block, const QPoint &topLeft);
     bool commitFloatingPaste();
     void cancelFloatingPaste();
@@ -94,6 +95,7 @@ signals:
     void zoomChanged(int percent);
     void floatingPasteCommitRequested();
     void floatingPasteCancelRequested();
+    void floatingSelectionMoveStarted();
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -103,6 +105,11 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
+    enum class FloatingPasteMode {
+        Paste,
+        MoveSelection
+    };
+
     int m_gridWidth = 32;
     int m_gridHeight = 32;
     int m_baseCellSize = 20;
@@ -121,6 +128,8 @@ private:
     QPoint m_floatingPasteTopLeft = QPoint(0, 0);
     QPoint m_floatingPasteDragOffset = QPoint(0, 0);
     CellBlock m_floatingPasteBlock;
+    FloatingPasteMode m_floatingPasteMode = FloatingPasteMode::Paste;
+    QRect m_floatingPasteSourceRect;
 
     QColor m_currentColor = QColor("#2696B6");
     Tool m_currentTool = Tool::Pencil;
@@ -141,14 +150,17 @@ private:
     bool applyToolAlongLine(int startX, int startY, int endX, int endY, Qt::MouseButton button);
     void floodFill(int x, int y, const QColor &targetColor, const QColor &replacementColor);
     QRect validGridRect() const;
+    bool applyCellBlock(const CellBlock &block, const QPoint &topLeft, const QRect &clearRect = QRect());
     CellBlock cellBlockForRect(const QRect &gridRect) const;
     bool clearCellsInRect(const QRect &gridRect);
     QString symbolForColor(const QColor &color) const;
+    bool startFloatingSelectionMove(const QPoint &grabCell);
     QPoint clampedFloatingPasteTopLeft(const QPoint &topLeft) const;
     QRect floatingPasteRect() const;
     bool floatingPasteContainsCell(const QPoint &cell) const;
     void clearFloatingPasteState();
     void drawStitchSymbolInCell(QPainter &painter, const QColor &cellColor, const QRectF &cellRect) const;
+    void drawFloatingSourceClearPreview(QPainter &painter, const QPoint &origin, int cellSize, const QColor &emptyCellColor) const;
     void drawFloatingPaste(QPainter &painter, const QPoint &origin, int cellSize, const QColor &emptyCellColor) const;
     void updateCanvasSize();
 };

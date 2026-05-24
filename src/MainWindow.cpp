@@ -63,8 +63,8 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.23";
-constexpr const char *AppTitle = "CrossStitchEditor v0.23";
+constexpr const char *AppVersion = "0.24";
+constexpr const char *AppTitle = "CrossStitchEditor v0.24";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -406,6 +406,10 @@ void MainWindow::setupUi()
     connect(m_canvas, &StitchCanvas::zoomChanged, this, &MainWindow::updateZoomUi);
     connect(m_canvas, &StitchCanvas::floatingPasteCommitRequested, this, &MainWindow::commitFloatingPaste);
     connect(m_canvas, &StitchCanvas::floatingPasteCancelRequested, this, &MainWindow::cancelFloatingPaste);
+    connect(m_canvas, &StitchCanvas::floatingSelectionMoveStarted, this, [this]() {
+        m_floatingPastePaletteEntries.clear();
+        statusBar()->showMessage("Moving selection: drag or arrow keys to move, Enter to place, Esc to cancel");
+    });
 
     auto *zoomToolBar = addToolBar("Zoom");
     zoomToolBar->setMovable(false);
@@ -1300,7 +1304,6 @@ void MainWindow::undo()
 {
     if (m_canvas != nullptr && m_canvas->hasFloatingPaste()) {
         cancelFloatingPaste();
-        statusBar()->showMessage("Floating paste canceled");
         return;
     }
 
@@ -1320,7 +1323,6 @@ void MainWindow::redo()
 {
     if (m_canvas != nullptr && m_canvas->hasFloatingPaste()) {
         cancelFloatingPaste();
-        statusBar()->showMessage("Floating paste canceled");
         return;
     }
 
@@ -1359,7 +1361,6 @@ void MainWindow::clearSelection()
 
     if (m_canvas->hasFloatingPaste()) {
         cancelFloatingPaste();
-        statusBar()->showMessage("Floating paste canceled");
         return;
     }
 
@@ -1553,6 +1554,7 @@ void MainWindow::commitFloatingPaste()
         return;
     }
 
+    const bool movingSelection = m_canvas->floatingPasteIsSelectionMove();
     pushUndoSnapshot();
 
     bool paletteChanged = false;
@@ -1574,14 +1576,14 @@ void MainWindow::commitFloatingPaste()
 
     if (!paletteChanged && !cellsChanged) {
         popUndoSnapshot();
-        statusBar()->showMessage("Floating paste committed; no pattern changes");
+        statusBar()->showMessage(movingSelection ? "Selection move committed; no pattern changes" : "Floating paste committed; no pattern changes");
         return;
     }
 
     if (paletteChanged) {
         setProjectDirty(true);
     }
-    statusBar()->showMessage("Floating paste committed");
+    statusBar()->showMessage(movingSelection ? "Selection moved" : "Floating paste committed");
 }
 
 void MainWindow::cancelFloatingPaste()
@@ -1591,15 +1593,16 @@ void MainWindow::cancelFloatingPaste()
         return;
     }
 
+    const bool movingSelection = m_canvas->floatingPasteIsSelectionMove();
     m_canvas->cancelFloatingPaste();
     m_floatingPastePaletteEntries.clear();
+    statusBar()->showMessage(movingSelection ? "Selection move canceled" : "Floating paste canceled");
 }
 
 void MainWindow::deleteSelection()
 {
     if (m_canvas != nullptr && m_canvas->hasFloatingPaste()) {
         cancelFloatingPaste();
-        statusBar()->showMessage("Floating paste canceled");
         return;
     }
 
