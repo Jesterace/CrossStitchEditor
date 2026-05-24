@@ -33,26 +33,66 @@ bool numericDmcCodeValue(const QString &code, int &value)
     return ok;
 }
 
-bool dmcCodeComesBefore(const DmcColor &left, const DmcColor &right)
+int specialDmcCodeOrder(const QString &code)
 {
-    int leftNumber = 0;
-    int rightNumber = 0;
-    const bool leftIsNumeric = numericDmcCodeValue(left.code, leftNumber);
-    const bool rightIsNumeric = numericDmcCodeValue(right.code, rightNumber);
+    if (code.compare(QStringLiteral("B5200"), Qt::CaseInsensitive) == 0) {
+        return 0;
+    }
+    if (code.compare(QStringLiteral("Blanc"), Qt::CaseInsensitive) == 0
+        || code.compare(QStringLiteral("White"), Qt::CaseInsensitive) == 0) {
+        return 1;
+    }
+    if (code.compare(QStringLiteral("Ecru"), Qt::CaseInsensitive) == 0) {
+        return 2;
+    }
 
-    if (leftIsNumeric && rightIsNumeric) {
+    return -1;
+}
+
+int dmcCodeBucket(const QString &code)
+{
+    int number = 0;
+    if (numericDmcCodeValue(code, number)) {
+        return 0;
+    }
+
+    return specialDmcCodeOrder(code) >= 0 ? 1 : 2;
+}
+
+bool dmcCodeComesBefore(const QString &leftCode, const QString &rightCode)
+{
+    const int leftBucket = dmcCodeBucket(leftCode);
+    const int rightBucket = dmcCodeBucket(rightCode);
+    if (leftBucket != rightBucket) {
+        return leftBucket < rightBucket;
+    }
+
+    if (leftBucket == 0) {
+        int leftNumber = 0;
+        int rightNumber = 0;
+        numericDmcCodeValue(leftCode, leftNumber);
+        numericDmcCodeValue(rightCode, rightNumber);
         if (leftNumber != rightNumber) {
             return leftNumber < rightNumber;
         }
 
-        return left.code < right.code;
+        return leftCode < rightCode;
     }
 
-    if (leftIsNumeric != rightIsNumeric) {
-        return leftIsNumeric;
+    if (leftBucket == 1) {
+        const int leftSpecialOrder = specialDmcCodeOrder(leftCode);
+        const int rightSpecialOrder = specialDmcCodeOrder(rightCode);
+        if (leftSpecialOrder != rightSpecialOrder) {
+            return leftSpecialOrder < rightSpecialOrder;
+        }
     }
 
-    return QString::compare(left.code, right.code, Qt::CaseInsensitive) < 0;
+    return QString::compare(leftCode, rightCode, Qt::CaseInsensitive) < 0;
+}
+
+bool dmcCodeComesBefore(const DmcColor &left, const DmcColor &right)
+{
+    return dmcCodeComesBefore(left.code, right.code);
 }
 
 QVector<DmcColor> readColorsFromFile(const QString &path)
@@ -99,7 +139,9 @@ QVector<DmcColor> readColorsFromFile(const QString &path)
 
 void sortColors(QVector<DmcColor> &colors)
 {
-    std::sort(colors.begin(), colors.end(), dmcCodeComesBefore);
+    std::sort(colors.begin(), colors.end(), [](const DmcColor &left, const DmcColor &right) {
+        return dmcCodeComesBefore(left, right);
+    });
 }
 
 QVector<DmcColor> loadColors()
@@ -145,4 +187,9 @@ DmcColor DmcColorDatabase::nearestColor(const QColor &color)
     }
 
     return bestColor;
+}
+
+bool DmcColorDatabase::codeComesBefore(const QString &leftCode, const QString &rightCode)
+{
+    return dmcCodeComesBefore(leftCode, rightCode);
 }

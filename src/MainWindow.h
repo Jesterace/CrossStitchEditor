@@ -13,6 +13,7 @@
 #include "StitchCanvas.h"
 
 class QAction;
+class QCloseEvent;
 class QGridLayout;
 class QLabel;
 class QPushButton;
@@ -69,6 +70,9 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
 private:
     void setupUi();
     void setupMenus();
@@ -83,6 +87,9 @@ private:
     void updatePaletteSelection();
     void updateCanvasColorSymbols();
     void updateSelectionStatus();
+    void updateWindowTitle();
+    void setProjectDirty(bool dirty);
+    bool maybeSaveUnsavedChanges();
     int findPaletteEntryByCode(const QString &code) const;
     QString nextAvailableSymbol() const;
     QJsonArray paletteToJson() const;
@@ -107,6 +114,8 @@ private:
     void resetZoom();
     void updateZoomUi();
 
+    bool saveCurrentProject();
+    bool saveProjectAs();
     bool writePatternFile(const QString &filePath);
     bool readPatternFile(const QString &filePath);
     ImportConversionResult convertImportedImage(const QImage &image, const ImportImageSettings &settings) const;
@@ -119,6 +128,7 @@ private:
     void popUndoSnapshot();
     void clearUndoHistory();
     void updateHistoryActions();
+    void handleCanvasCellsChanged();
     ProjectSnapshot projectSnapshot() const;
     void restoreProjectSnapshot(const ProjectSnapshot &snapshot);
     int findPaletteEntryByHex(const QString &hex) const;
@@ -150,4 +160,6 @@ private:
     QString m_selectedColorText;
     QString m_selectedToolName = "Pencil";
     int m_selectedPaletteIndex = 0;
+    bool m_isDirty = false;
+    bool m_isLoadingProject = false;
 };

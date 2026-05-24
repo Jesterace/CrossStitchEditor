@@ -12,6 +12,7 @@
 #include <QAction>
 #include <QButtonGroup>
 #include <QColor>
+#include <QCloseEvent>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFile>
@@ -56,8 +57,8 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.20";
-constexpr const char *AppTitle = "CrossStitchEditor v0.20";
+constexpr const char *AppVersion = "0.21";
+constexpr const char *AppTitle = "CrossStitchEditor v0.21";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -82,19 +83,6 @@ constexpr ColorSymbolAlias LegacyColorSymbolAliases[] = {
     {"#111827", "◆"}
 };
 
-QVector<ProjectPaletteEntry> starterProjectPalette()
-{
-    return {
-        {"995", "Electric Blue", "#2696B6", "●"},
-        {"666", "Bright Red", "#E31D42", "■"},
-        {"699", "Green", "#056517", "▲"},
-        {"973", "Bright Canary", "#FFC515", "★"},
-        {"550", "Violet", "#5C184E", "♣"},
-        {"310", "Black", "#000000", "◆"},
-        {"B5200", "Snow White", "#FFFFFF", "○"}
-    };
-}
-
 const QVector<QString> &symbolPool()
 {
     static const QVector<QString> symbols = {
@@ -108,6 +96,53 @@ const QVector<QString> &symbolPool()
     };
 
     return symbols;
+}
+
+QVector<ProjectPaletteEntry> starterProjectPalette()
+{
+    static const QVector<const char *> starterCodes = {
+        "310", "B5200", "666", "321", "742",
+        "973", "700", "699", "995", "797",
+        "550", "3837", "898", "415", "3799"
+    };
+
+    const QVector<DmcColor> &dmcColors = DmcColorDatabase::colors();
+    const QVector<QString> &symbols = symbolPool();
+    QVector<ProjectPaletteEntry> palette;
+    palette.reserve(qMin(starterCodes.size(), symbols.size()));
+
+    for (const char *starterCode : starterCodes) {
+        if (palette.size() >= symbols.size()) {
+            break;
+        }
+
+        const QString targetCode = QString::fromLatin1(starterCode);
+        for (const DmcColor &dmcColor : dmcColors) {
+            if (dmcColor.code.compare(targetCode, Qt::CaseInsensitive) != 0) {
+                continue;
+            }
+
+            palette.append({
+                dmcColor.code,
+                dmcColor.name,
+                dmcColor.hex,
+                symbols[palette.size()]
+            });
+            break;
+        }
+    }
+
+    if (palette.isEmpty()) {
+        for (const DmcColor &dmcColor : dmcColors) {
+            if (palette.size() >= starterCodes.size() || palette.size() >= symbols.size()) {
+                break;
+            }
+
+            palette.append({dmcColor.code, dmcColor.name, dmcColor.hex, symbols[palette.size()]});
+        }
+    }
+
+    return palette;
 }
 
 QString nextAvailableSymbolFrom(const QSet<QString> &usedSymbols)
@@ -328,7 +363,7 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::setupUi()
 {
-    setWindowTitle(AppTitle);
+    updateWindowTitle();
     resize(1180, 760);
     resetProjectPalette();
 
@@ -342,7 +377,7 @@ void MainWindow::setupUi()
     m_canvas = new StitchCanvas(central);
     updateCanvasColorSymbols();
     connect(m_canvas, &StitchCanvas::editAboutToChange, this, &MainWindow::pushUndoSnapshot);
-    connect(m_canvas, &StitchCanvas::cellsChanged, this, &MainWindow::rebuildLegend);
+    connect(m_canvas, &StitchCanvas::cellsChanged, this, &MainWindow::handleCanvasCellsChanged);
     connect(m_canvas, &StitchCanvas::zoomChanged, this, &MainWindow::updateZoomUi);
 
     auto *zoomToolBar = addToolBar("Zoom");
@@ -566,6 +601,17 @@ void MainWindow::setupUi()
     selectPaletteEntry(0);
     updateHistoryActions();
     updateZoomUi();
+    updateWindowTitle();
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (maybeSaveUnsavedChanges()) {
+        event->accept();
+        return;
+    }
+
+    event->ignore();
 }
 
 void MainWindow::selectPaletteEntry(int index)
@@ -620,6 +666,7 @@ void MainWindow::addOrSelectColor(const QString &code, const QString &name, cons
     rebuildLegend();
     updateCanvasColorSymbols();
     selectPaletteEntry(m_projectPalette.size() - 1);
+    setProjectDirty(true);
 }
 
 void MainWindow::removeSelectedColor()
@@ -666,6 +713,7 @@ void MainWindow::removeSelectedColor()
     rebuildLegend();
     updateCanvasColorSymbols();
     selectPaletteEntry(m_selectedPaletteIndex);
+    setProjectDirty(true);
 }
 
 void MainWindow::resetProjectPalette()
@@ -722,14 +770,19 @@ void MainWindow::rebuildLegend()
         return;
     }
 
+    QVector<ProjectPaletteEntry> legendEntries = m_projectPalette;
+    std::stable_sort(legendEntries.begin(), legendEntries.end(), [](const ProjectPaletteEntry &left, const ProjectPaletteEntry &right) {
+        return DmcColorDatabase::codeComesBefore(left.code, right.code);
+    });
+
     m_legendTable->setRowCount(0);
-    m_legendTable->setRowCount(m_projectPalette.size());
+    m_legendTable->setRowCount(legendEntries.size());
     const QHash<QString, int> stitchCounts = m_canvas == nullptr
         ? QHash<QString, int>()
         : m_canvas->stitchCountsByColorHex();
 
-    for (int row = 0; row < m_projectPalette.size(); ++row) {
-        const ProjectPaletteEntry &entry = m_projectPalette[row];
+    for (int row = 0; row < legendEntries.size(); ++row) {
+        const ProjectPaletteEntry &entry = legendEntries[row];
 
         auto *chartCell = new QWidget(m_legendTable);
         auto *chartCellLayout = new QHBoxLayout(chartCell);
@@ -833,6 +886,56 @@ void MainWindow::updateCanvasColorSymbols()
 void MainWindow::updateSelectionStatus()
 {
     statusBar()->showMessage(QString("Selected: %1 | Tool: %2").arg(m_selectedColorText, m_selectedToolName));
+}
+
+void MainWindow::updateWindowTitle()
+{
+    QString title = AppTitle;
+    if (!m_currentFilePath.isEmpty()) {
+        title = QString("%1 - %2").arg(AppTitle, QFileInfo(m_currentFilePath).fileName());
+    }
+
+    if (m_isDirty) {
+        title += " *";
+    }
+
+    setWindowTitle(title);
+}
+
+void MainWindow::setProjectDirty(bool dirty)
+{
+    if (m_isDirty == dirty) {
+        return;
+    }
+
+    m_isDirty = dirty;
+    updateWindowTitle();
+}
+
+bool MainWindow::maybeSaveUnsavedChanges()
+{
+    if (!m_isDirty) {
+        return true;
+    }
+
+    QMessageBox messageBox(this);
+    messageBox.setIcon(QMessageBox::Warning);
+    messageBox.setWindowTitle("Unsaved Changes");
+    messageBox.setText("The current pattern has unsaved changes.");
+    messageBox.setInformativeText("Save your changes before continuing?");
+
+    QPushButton *saveButton = messageBox.addButton("Save", QMessageBox::AcceptRole);
+    QPushButton *discardButton = messageBox.addButton("Discard", QMessageBox::DestructiveRole);
+    QPushButton *cancelButton = messageBox.addButton("Cancel", QMessageBox::RejectRole);
+    messageBox.setDefaultButton(saveButton);
+    messageBox.setEscapeButton(cancelButton);
+    messageBox.exec();
+
+    if (messageBox.clickedButton() == saveButton) {
+        return saveCurrentProject();
+    }
+
+    return messageBox.clickedButton() == discardButton;
 }
 
 int MainWindow::findPaletteEntryByCode(const QString &code) const
@@ -1124,6 +1227,7 @@ void MainWindow::undo()
     m_redoStack.append(projectSnapshot());
     restoreProjectSnapshot(snapshot);
     updateHistoryActions();
+    setProjectDirty(true);
     statusBar()->showMessage("Undo");
 }
 
@@ -1137,6 +1241,7 @@ void MainWindow::redo()
     m_undoStack.append(projectSnapshot());
     restoreProjectSnapshot(snapshot);
     updateHistoryActions();
+    setProjectDirty(true);
     statusBar()->showMessage("Redo");
 }
 
@@ -1193,6 +1298,9 @@ void MainWindow::pasteClipboard()
         return;
     }
 
+    if (paletteChanged) {
+        setProjectDirty(true);
+    }
     statusBar()->showMessage(QString("Pasted %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height));
 }
 
@@ -1350,6 +1458,14 @@ void MainWindow::updateHistoryActions()
     }
 }
 
+void MainWindow::handleCanvasCellsChanged()
+{
+    rebuildLegend();
+    if (!m_isLoadingProject) {
+        setProjectDirty(true);
+    }
+}
+
 ProjectSnapshot MainWindow::projectSnapshot() const
 {
     ProjectSnapshot snapshot;
@@ -1383,6 +1499,10 @@ void MainWindow::restoreProjectSnapshot(const ProjectSnapshot &snapshot)
 
 void MainWindow::newPattern()
 {
+    if (!maybeSaveUnsavedChanges()) {
+        return;
+    }
+
     QDialog dialog(this);
     dialog.setWindowTitle("New Pattern");
 
@@ -1414,7 +1534,8 @@ void MainWindow::newPattern()
     selectPaletteEntry(0);
     clearUndoHistory();
     m_currentFilePath.clear();
-    setWindowTitle(AppTitle);
+    setProjectDirty(true);
+    updateWindowTitle();
     statusBar()->showMessage(
         QString("New %1 x %2 pattern").arg(widthSpinBox->value()).arg(heightSpinBox->value())
     );
@@ -1423,6 +1544,10 @@ void MainWindow::newPattern()
 void MainWindow::importImage()
 {
     if (m_canvas == nullptr) {
+        return;
+    }
+
+    if (!maybeSaveUnsavedChanges()) {
         return;
     }
 
@@ -1507,12 +1632,17 @@ void MainWindow::importImage()
 
     clearUndoHistory();
     m_currentFilePath.clear();
-    setWindowTitle(AppTitle);
+    setProjectDirty(true);
+    updateWindowTitle();
     statusBar()->showMessage(QString("Imported image as %1 x %2 pattern").arg(result.width).arg(result.height));
 }
 
 void MainWindow::openPattern()
 {
+    if (!maybeSaveUnsavedChanges()) {
+        return;
+    }
+
     const QString filePath = QFileDialog::getOpenFileName(
         this,
         "Open Pattern",
@@ -1526,24 +1656,39 @@ void MainWindow::openPattern()
 
     if (readPatternFile(filePath)) {
         m_currentFilePath = filePath;
-        setWindowTitle(QString("%1 - %2").arg(AppTitle, filePath));
+        setProjectDirty(false);
+        updateWindowTitle();
         statusBar()->showMessage("Pattern opened");
     }
 }
 
 void MainWindow::savePattern()
 {
-    if (m_currentFilePath.isEmpty()) {
-        savePatternAs();
-        return;
-    }
-
-    if (writePatternFile(m_currentFilePath)) {
-        statusBar()->showMessage("Pattern saved");
-    }
+    saveCurrentProject();
 }
 
 void MainWindow::savePatternAs()
+{
+    saveProjectAs();
+}
+
+bool MainWindow::saveCurrentProject()
+{
+    if (m_currentFilePath.isEmpty()) {
+        return saveProjectAs();
+    }
+
+    if (!writePatternFile(m_currentFilePath)) {
+        return false;
+    }
+
+    setProjectDirty(false);
+    updateWindowTitle();
+    statusBar()->showMessage("Pattern saved");
+    return true;
+}
+
+bool MainWindow::saveProjectAs()
 {
     const QString filePath = QFileDialog::getSaveFileName(
         this,
@@ -1553,7 +1698,7 @@ void MainWindow::savePatternAs()
     );
 
     if (filePath.isEmpty()) {
-        return;
+        return false;
     }
 
     QString finalPath = filePath;
@@ -1561,11 +1706,15 @@ void MainWindow::savePatternAs()
         finalPath += ".json";
     }
 
-    if (writePatternFile(finalPath)) {
-        m_currentFilePath = finalPath;
-        setWindowTitle(QString("%1 - %2").arg(AppTitle, finalPath));
-        statusBar()->showMessage("Pattern saved");
+    if (!writePatternFile(finalPath)) {
+        return false;
     }
+
+    m_currentFilePath = finalPath;
+    setProjectDirty(false);
+    updateWindowTitle();
+    statusBar()->showMessage("Pattern saved");
+    return true;
 }
 
 void MainWindow::exportPrintablePdf()
@@ -1805,7 +1954,11 @@ bool MainWindow::readPatternFile(const QString &filePath)
     const QJsonObject object = document.object();
     const QVector<ProjectPaletteEntry> loadedPalette = paletteFromJson(object);
 
-    if (!m_canvas->fromJson(object)) {
+    m_isLoadingProject = true;
+    const bool loadedPattern = m_canvas->fromJson(object);
+    m_isLoadingProject = false;
+
+    if (!loadedPattern) {
         QMessageBox::warning(this, "Open Failed", "This pattern file could not be loaded.");
         return false;
     }
