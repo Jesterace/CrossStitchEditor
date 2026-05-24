@@ -61,8 +61,8 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.18.00";
-constexpr const char *AppTitle = "CrossStitchEditor v0.18.00";
+constexpr const char *AppVersion = "0.18";
+constexpr const char *AppTitle = "CrossStitchEditor v0.18";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
