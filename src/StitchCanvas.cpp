@@ -1,4 +1,5 @@
 #include "StitchCanvas.h"
+#include "StitchSymbolRenderer.h"
 
 #include <cstdlib>
 #include <QCursor>
@@ -234,6 +235,19 @@ bool StitchCanvas::clearSelectedCells()
     return clearCellsInRect(selectionRect());
 }
 
+void StitchCanvas::selectAll()
+{
+    if (m_gridWidth <= 0 || m_gridHeight <= 0) {
+        return;
+    }
+
+    m_hasSelection = true;
+    m_isSelecting = false;
+    m_selectionAnchor = QPoint(0, 0);
+    m_selectionCurrent = QPoint(m_gridWidth - 1, m_gridHeight - 1);
+    update();
+}
+
 void StitchCanvas::clearSelection()
 {
     if (!m_hasSelection && !m_isSelecting) {
@@ -378,7 +392,7 @@ QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.21";
+    object["version"] = "0.22";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
@@ -680,12 +694,6 @@ QString StitchCanvas::symbolForColor(const QColor &color) const
     return m_colorSymbols.value(color.name(QColor::HexRgb).toLower());
 }
 
-QColor StitchCanvas::symbolTextColor(const QColor &fillColor) const
-{
-    const int brightness = (fillColor.red() * 299 + fillColor.green() * 587 + fillColor.blue() * 114) / 1000;
-    return brightness > 130 ? QColor("#111827") : QColor(Qt::white);
-}
-
 void StitchCanvas::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
@@ -763,11 +771,6 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
         painter.drawText(numberRect, Qt::AlignRight | Qt::AlignVCenter, label);
     }
 
-    QFont symbolFont = painter.font();
-    symbolFont.setBold(true);
-    symbolFont.setPixelSize(qBound(7, cellSize * 4 / 5, 64));
-    painter.setFont(symbolFont);
-
     if (cellSize >= 8) {
         for (int y = 0; y < m_gridHeight; ++y) {
             for (int x = 0; x < m_gridWidth; ++x) {
@@ -776,8 +779,12 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
                 const QString symbol = symbolForColor(cellColor);
 
                 if (!symbol.isEmpty()) {
-                    painter.setPen(symbolTextColor(cellColor));
-                    painter.drawText(cellRect, Qt::AlignCenter, symbol);
+                    StitchSymbols::drawStitchSymbol(
+                        painter,
+                        symbol,
+                        QRectF(cellRect).adjusted(1.0, 1.0, -1.0, -1.0),
+                        StitchSymbols::symbolInkColor(cellColor)
+                    );
                 }
             }
         }

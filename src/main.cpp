@@ -6,7 +6,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 
     QApplication::setApplicationName("CrossStitchEditor");
-    QApplication::setApplicationVersion("0.21");
+    QApplication::setApplicationVersion("0.22");
     QApplication::setOrganizationName("Jesterace");
 
     MainWindow window;

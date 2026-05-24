@@ -105,9 +105,13 @@ private:
     void savePatternAs();
     void undo();
     void redo();
+    void selectAll();
+    void clearSelection();
+    void cropToSelection();
     void copySelection();
     void cutSelection();
     void pasteClipboard();
+    void pasteImageFromClipboard();
     void deleteSelection();
     void zoomIn();
     void zoomOut();
@@ -124,6 +128,12 @@ private:
     QColor nearestPaletteColor(const QColor &color, const QVector<ProjectPaletteEntry> &palette) const;
     bool copySelectionToClipboard();
     bool restoreClipboardPaletteColors();
+    QImage clipboardImage() const;
+    bool addMissingPaletteEntries(
+        const QVector<ProjectPaletteEntry> &entries,
+        bool *changed,
+        QString *errorMessage
+    );
     void pushUndoSnapshot();
     void popUndoSnapshot();
     void clearUndoHistory();

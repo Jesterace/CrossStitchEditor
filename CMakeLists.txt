@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(CrossStitchEditor VERSION 0.21 LANGUAGES CXX)
+project(CrossStitchEditor VERSION 0.22 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,6 +21,8 @@ qt_add_executable(crossstitcheditor
     src/MainWindow.h
     src/PdfExporter.cpp
     src/PdfExporter.h
+    src/StitchSymbolRenderer.cpp
+    src/StitchSymbolRenderer.h
     src/StitchCanvas.cpp
     src/StitchCanvas.h
 )

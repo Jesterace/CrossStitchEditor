@@ -1,4 +1,5 @@
 #include "PdfExporter.h"
+#include "StitchSymbolRenderer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -49,12 +50,6 @@ QString normalizedHex(const QColor &color)
     }
 
     return color.name(QColor::HexRgb).toUpper();
-}
-
-QColor chartTextColor(const QColor &color)
-{
-    const int brightness = (color.red() * 299 + color.green() * 587 + color.blue() * 114) / 1000;
-    return brightness > 130 ? QColor("#111827") : QColor(Qt::white);
 }
 
 int dmcCodeBucket(const QString &code)
@@ -147,7 +142,8 @@ QVector<LegendEntry> buildLegendEntries(
     QVector<LegendEntry> entries;
     QSet<QString> addedHexes;
 
-    for (const PdfPaletteEntry &paletteEntry : palette) {
+    for (int paletteIndex = 0; paletteIndex < palette.size(); ++paletteIndex) {
+        const PdfPaletteEntry &paletteEntry = palette[paletteIndex];
         const QString hex = normalizedHex(paletteEntry.hex);
         if (hex.isEmpty() || addedHexes.contains(hex) || !countsByHex.contains(hex)) {
             continue;
@@ -156,24 +152,32 @@ QVector<LegendEntry> buildLegendEntries(
         LegendEntry entry;
         entry.code = paletteEntry.code;
         entry.name = paletteEntry.name;
-        entry.symbol = paletteEntry.symbol.isEmpty() ? QStringLiteral("?") : paletteEntry.symbol;
+        entry.symbol = StitchSymbols::normalizedSymbol(paletteEntry.symbol, paletteIndex);
         entry.color = QColor(hex);
         entry.stitches = countsByHex.value(hex);
         entries.append(entry);
         addedHexes.insert(hex);
     }
 
+    QStringList unlistedHexes;
     for (auto it = countsByHex.cbegin(); it != countsByHex.cend(); ++it) {
-        if (addedHexes.contains(it.key())) {
+        if (!addedHexes.contains(it.key())) {
+            unlistedHexes.append(it.key());
+        }
+    }
+    std::sort(unlistedHexes.begin(), unlistedHexes.end());
+
+    for (const QString &hex : unlistedHexes) {
+        if (addedHexes.contains(hex)) {
             continue;
         }
 
         LegendEntry entry;
-        entry.code = it.key();
+        entry.code = hex;
         entry.name = QStringLiteral("Unlisted color");
-        entry.symbol = QStringLiteral("?");
-        entry.color = QColor(it.key());
-        entry.stitches = it.value();
+        entry.symbol = StitchSymbols::symbolForIndex(entries.size());
+        entry.color = QColor(hex);
+        entry.stitches = countsByHex.value(hex);
         entries.append(entry);
     }
 
@@ -435,8 +439,6 @@ bool exportPatternKeeperPattern(
                              label);
         }
 
-        QFont symbolFont = bodyFont;
-        symbolFont.setBold(true);
         for (int row = 0; row < tileRows; ++row) {
             for (int column = 0; column < tileColumns; ++column) {
                 const int globalColumn = columnStart + column;
@@ -451,15 +453,6 @@ bool exportPatternKeeperPattern(
                     continue;
                 }
 
-                int symbolPixels = qMax(9, static_cast<int>(std::floor(cellSize * 0.72)));
-                if (entry.symbol.size() > 1) {
-                    symbolPixels = qMax(8, static_cast<int>(std::floor(cellSize * 0.54)));
-                }
-
-                symbolFont.setPixelSize(qMin(symbolPixels, 72));
-                painter.setFont(symbolFont);
-                painter.setPen(Qt::black);
-
                 const qreal pad = qMax<qreal>(1.0, cellSize / 8.0);
                 const QRectF cellRect(
                     chartRect.left() + column * cellSize,
@@ -467,7 +460,12 @@ bool exportPatternKeeperPattern(
                     cellSize,
                     cellSize
                 );
-                painter.drawText(cellRect.adjusted(pad, pad, -pad, -pad), Qt::AlignCenter, entry.symbol);
+                StitchSymbols::drawStitchSymbol(
+                    painter,
+                    entry.symbol,
+                    cellRect.adjusted(pad, pad, -pad, -pad),
+                    QColor(Qt::black)
+                );
             }
         }
     };
@@ -513,12 +511,14 @@ bool exportPatternKeeperPattern(
             painter.setPen(QColor("#9ca3af"));
             painter.drawRect(rowRect);
 
-            QFont legendSymbolFont = bodyFont;
-            legendSymbolFont.setBold(true);
-            legendSymbolFont.setPixelSize(qBound(12, static_cast<int>(rowHeight * 0.42), 36));
-            painter.setFont(legendSymbolFont);
-            painter.setPen(Qt::black);
-            painter.drawText(QRectF(tableX + 8, y, symbolWidth - 16, rowHeight), Qt::AlignLeft | Qt::AlignVCenter, entry.symbol);
+            const qreal symbolSize = qMin(symbolWidth - 16.0, rowHeight * 0.68);
+            const QRectF symbolRect(
+                tableX + 8.0,
+                y + (rowHeight - symbolSize) / 2.0,
+                symbolSize,
+                symbolSize
+            );
+            StitchSymbols::drawStitchSymbol(painter, entry.symbol, symbolRect, QColor(Qt::black));
 
             painter.setFont(bodyFont);
             painter.drawText(QRectF(tableX + symbolWidth + 8, y, codeWidth - 16, rowHeight), Qt::AlignLeft | Qt::AlignVCenter, entry.code);
@@ -885,17 +885,6 @@ bool PdfExporter::exportPattern(
                         continue;
                     }
 
-                    int symbolPixels = qMax(4, static_cast<int>(std::floor(cellSize * 0.66)));
-                    if (entry.symbol.size() > 1) {
-                        symbolPixels = qMax(3, static_cast<int>(std::floor(cellSize * 0.50)));
-                    }
-
-                    QFont symbolFont = panelBodyFont;
-                    symbolFont.setPixelSize(qMin(symbolPixels, 96));
-                    symbolFont.setBold(true);
-                    painter.setFont(symbolFont);
-                    painter.setPen(chartTextColor(cellColor));
-
                     const qreal pad = qMax<qreal>(1.0, cellSize / 8.0);
                     const QRectF cellRect(
                         chartRect.left() + column * cellSize,
@@ -903,7 +892,12 @@ bool PdfExporter::exportPattern(
                         cellSize,
                         cellSize
                     );
-                    painter.drawText(cellRect.adjusted(pad, pad, -pad, -pad), Qt::AlignCenter, entry.symbol);
+                    StitchSymbols::drawStitchSymbol(
+                        painter,
+                        entry.symbol,
+                        cellRect.adjusted(pad, pad, -pad, -pad),
+                        StitchSymbols::symbolInkColor(cellColor)
+                    );
                 }
             }
         }
@@ -963,9 +957,6 @@ bool PdfExporter::exportPattern(
         QFont headerFont = panelBodyFont;
         headerFont.setBold(true);
         QFont rowFont = panelBodyFont;
-        QFont swatchSymbolFont = panelBodyFont;
-        swatchSymbolFont.setBold(true);
-
         for (int column = 0; column < columnCount; ++column) {
             const qreal columnX = pageRect.left() + column * (columnWidth + columnGap);
             const QRectF headerRect(columnX, y, columnWidth, headerHeight);
@@ -1020,10 +1011,12 @@ bool PdfExporter::exportPattern(
             painter.setPen(QColor("#374151"));
             painter.drawRect(swatchRect);
 
-            swatchSymbolFont.setPixelSize(qBound(8, static_cast<int>(swatchSize * 0.58), 34));
-            painter.setFont(swatchSymbolFont);
-            painter.setPen(chartTextColor(entry.color));
-            painter.drawText(swatchRect.adjusted(1, 1, -1, -1), Qt::AlignCenter, entry.symbol);
+            StitchSymbols::drawStitchSymbol(
+                painter,
+                entry.symbol,
+                swatchRect.adjusted(1.0, 1.0, -1.0, -1.0),
+                StitchSymbols::symbolInkColor(entry.color)
+            );
 
             painter.setFont(rowFont);
             painter.setPen(QColor("#111827"));

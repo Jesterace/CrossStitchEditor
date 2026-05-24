@@ -64,6 +64,7 @@ public:
     QRect selectionRect() const;
     CellBlock selectedCellBlock() const;
     bool clearSelectedCells();
+    void selectAll();
     void clearSelection();
     bool pasteCellBlock(const CellBlock &block, const QPoint &topLeft);
     bool hasLastClickedCell() const;
@@ -127,6 +128,5 @@ private:
     CellBlock cellBlockForRect(const QRect &gridRect) const;
     bool clearCellsInRect(const QRect &gridRect);
     QString symbolForColor(const QColor &color) const;
-    QColor symbolTextColor(const QColor &fillColor) const;
     void updateCanvasSize();
 };

@@ -4,15 +4,18 @@
 #include "MainWindow.h"
 #include "PdfExporter.h"
 #include "StitchCanvas.h"
+#include "StitchSymbolRenderer.h"
 
 #include <algorithm>
 #include <limits>
 
 #include <QAbstractItemView>
 #include <QAction>
+#include <QApplication>
 #include <QButtonGroup>
 #include <QColor>
 #include <QCloseEvent>
+#include <QClipboard>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFile>
@@ -37,7 +40,9 @@
 #include <QLayoutItem>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QPushButton>
+#include <QPixmap>
 #include <QScrollArea>
 #include <QSet>
 #include <QSize>
@@ -46,6 +51,7 @@
 #include <QTableWidget>
 #include <QToolBar>
 #include <QToolButton>
+#include <QVariant>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -57,8 +63,8 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.21";
-constexpr const char *AppTitle = "CrossStitchEditor v0.21";
+constexpr const char *AppVersion = "0.22";
+constexpr const char *AppTitle = "CrossStitchEditor v0.22";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -85,17 +91,7 @@ constexpr ColorSymbolAlias LegacyColorSymbolAliases[] = {
 
 const QVector<QString> &symbolPool()
 {
-    static const QVector<QString> symbols = {
-        "●", "■", "▲", "★", "♣", "◆", "○", "✚", "✖",
-        "◇", "▼", "☀", "♫", "♠", "♥", "✿", "✦", "✧",
-        "A", "B", "C", "D", "E", "F", "G", "H", "I",
-        "J", "K", "L", "M", "N", "O", "P", "Q", "R",
-        "S", "T", "U", "V", "W", "X", "Y", "Z",
-        "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-        "+", "-", "/", "\\", "=", "?", "!", "@", "#", "%"
-    };
-
-    return symbols;
+    return StitchSymbols::symbolPool();
 }
 
 QVector<ProjectPaletteEntry> starterProjectPalette()
@@ -147,13 +143,18 @@ QVector<ProjectPaletteEntry> starterProjectPalette()
 
 QString nextAvailableSymbolFrom(const QSet<QString> &usedSymbols)
 {
-    for (const QString &symbol : symbolPool()) {
+    const QVector<QString> &symbols = symbolPool();
+    for (const QString &symbol : symbols) {
         if (!usedSymbols.contains(symbol)) {
             return symbol;
         }
     }
 
-    return QString();
+    if (symbols.isEmpty()) {
+        return QString();
+    }
+
+    return symbols[usedSymbols.size() % symbols.size()];
 }
 
 QString normalizedCode(const QString &code)
@@ -297,50 +298,51 @@ QString addColorSwatchStyle()
     );
 }
 
-QString selectedPreviewStyle(const ProjectPaletteEntry &entry)
+QString symbolForEntry(const ProjectPaletteEntry &entry, int fallbackIndex)
 {
-    const QColor color(entry.hex);
-
-    return QString(
-        "QLabel {"
-        " background-color: %1;"
-        " color: %2;"
-        " border: 1px solid #4b5563;"
-        " border-radius: 4px;"
-        " font-size: 18px;"
-        " font-weight: 700;"
-        "}"
-    ).arg(entry.hex, chartTextColor(color));
+    return StitchSymbols::normalizedSymbol(entry.symbol, fallbackIndex);
 }
 
-QString legendChartStyle(const ProjectPaletteEntry &entry)
+QString normalizedSymbolToken(const QString &symbol, int fallbackIndex)
 {
-    const QColor color(entry.hex);
-
-    return QString(
-        "QLabel {"
-        " background-color: %1;"
-        " color: %2;"
-        " border: 1px solid #6b7280;"
-        " border-radius: 3px;"
-        " font-size: 14px;"
-        " font-weight: 700;"
-        "}"
-    ).arg(entry.hex, chartTextColor(color));
+    return StitchSymbols::normalizedSymbol(symbol, fallbackIndex);
 }
 
-void addColorSymbol(QHash<QString, QString> &colorSymbols, const QString &hex, const QString &symbol)
+QColor symbolInkForEntry(const ProjectPaletteEntry &entry)
 {
-    if (symbol.isEmpty()) {
-        return;
-    }
+    return StitchSymbols::symbolInkColor(QColor(entry.hex));
+}
 
+QPixmap symbolPreviewPixmap(const ProjectPaletteEntry &entry, int fallbackIndex, const QSize &size, const QColor &borderColor)
+{
+    const QColor background(entry.hex);
+    return StitchSymbols::symbolPixmap(
+        symbolForEntry(entry, fallbackIndex),
+        size,
+        background,
+        StitchSymbols::symbolInkColor(background),
+        borderColor
+    );
+}
+
+QIcon transparentSymbolIcon(const ProjectPaletteEntry &entry, int fallbackIndex, const QSize &size)
+{
+    return QIcon(StitchSymbols::symbolPixmap(
+        symbolForEntry(entry, fallbackIndex),
+        size,
+        QColor(Qt::transparent),
+        symbolInkForEntry(entry)
+    ));
+}
+
+void addColorSymbol(QHash<QString, QString> &colorSymbols, const QString &hex, const QString &symbol, int fallbackIndex)
+{
     const QColor color(hex);
     if (!color.isValid()) {
         return;
     }
 
-    colorSymbols.insert(color.name(QColor::HexRgb).toLower(), symbol);
+    colorSymbols.insert(color.name(QColor::HexRgb).toLower(), normalizedSymbolToken(symbol, fallbackIndex));
 }
 
 bool cellBlockHasStitches(const QVector<QColor> &cells)
@@ -352,6 +354,29 @@ bool cellBlockHasStitches(const QVector<QColor> &cells)
     }
 
     return false;
+}
+
+QVector<ProjectPaletteEntry> paletteEntriesUsedByCells(
+    const QVector<ProjectPaletteEntry> &entries,
+    const QVector<QColor> &cells
+)
+{
+    QSet<QString> usedHexes;
+    for (const QColor &cellColor : cells) {
+        if (cellColor.isValid()) {
+            usedHexes.insert(normalizedHex(cellColor.name(QColor::HexRgb)));
+        }
+    }
+
+    QVector<ProjectPaletteEntry> usedEntries;
+    usedEntries.reserve(qMin(entries.size(), static_cast<int>(usedHexes.size())));
+    for (const ProjectPaletteEntry &entry : entries) {
+        if (usedHexes.contains(normalizedHex(entry.hex))) {
+            usedEntries.append(entry);
+        }
+    }
+
+    return usedEntries;
 }
 }
 
@@ -740,8 +765,10 @@ void MainWindow::rebuildPaletteSwatches()
 
     for (int index = 0; index < m_projectPalette.size(); ++index) {
         const ProjectPaletteEntry &entry = m_projectPalette[index];
-        auto *button = new QPushButton(entry.symbol, m_swatchContainer);
+        auto *button = new QPushButton(m_swatchContainer);
         button->setFixedSize(34, 34);
+        button->setIcon(transparentSymbolIcon(entry, index, QSize(28, 28)));
+        button->setIconSize(QSize(28, 28));
         button->setToolTip(QString("%1 - %2").arg(dmcCodeText(entry), entry.name));
         button->setStyleSheet(paletteSwatchStyle(entry, index == m_selectedPaletteIndex));
 
@@ -787,11 +814,11 @@ void MainWindow::rebuildLegend()
         auto *chartCell = new QWidget(m_legendTable);
         auto *chartCellLayout = new QHBoxLayout(chartCell);
         chartCellLayout->setContentsMargins(0, 0, 0, 0);
-        auto *chart = new QLabel(entry.symbol, chartCell);
+        auto *chart = new QLabel(chartCell);
         chart->setFixedSize(30, 22);
         chart->setAlignment(Qt::AlignCenter);
+        chart->setPixmap(symbolPreviewPixmap(entry, row, chart->size(), QColor("#6b7280")));
         chart->setToolTip(QString("%1 - %2").arg(dmcCodeText(entry), entry.name));
-        chart->setStyleSheet(legendChartStyle(entry));
         chartCellLayout->addWidget(chart, 0, Qt::AlignCenter);
         m_legendTable->setCellWidget(row, 0, chartCell);
 
@@ -839,15 +866,16 @@ void MainWindow::updatePaletteSelection()
 
     for (int index = 0; index < m_colorSwatches.size() && index < m_projectPalette.size(); ++index) {
         m_colorSwatches[index]->setStyleSheet(paletteSwatchStyle(m_projectPalette[index], index == m_selectedPaletteIndex));
+        m_colorSwatches[index]->setIcon(transparentSymbolIcon(m_projectPalette[index], index, QSize(28, 28)));
     }
 
     const ProjectPaletteEntry &entry = m_projectPalette[m_selectedPaletteIndex];
     const QString toolTip = QString("%1 - %2").arg(dmcCodeText(entry), entry.name);
 
     if (m_selectedPreview != nullptr) {
-        m_selectedPreview->setText(entry.symbol);
+        m_selectedPreview->setPixmap(symbolPreviewPixmap(entry, m_selectedPaletteIndex, m_selectedPreview->size(), QColor("#4b5563")));
         m_selectedPreview->setToolTip(toolTip);
-        m_selectedPreview->setStyleSheet(selectedPreviewStyle(entry));
+        m_selectedPreview->setStyleSheet(QString());
     }
 
     if (m_selectedCodeValue != nullptr) {
@@ -859,7 +887,7 @@ void MainWindow::updatePaletteSelection()
     }
 
     if (m_selectedSymbolValue != nullptr) {
-        m_selectedSymbolValue->setText(entry.symbol);
+        m_selectedSymbolValue->setText(symbolForEntry(entry, m_selectedPaletteIndex));
     }
 
     if (m_removeColorButton != nullptr) {
@@ -874,11 +902,14 @@ void MainWindow::updateCanvasColorSymbols()
     }
 
     QHash<QString, QString> colorSymbols;
-    for (const ProjectPaletteEntry &entry : m_projectPalette) {
-        addColorSymbol(colorSymbols, entry.hex, entry.symbol);
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        const ProjectPaletteEntry &entry = m_projectPalette[index];
+        addColorSymbol(colorSymbols, entry.hex, entry.symbol, index);
     }
+    int aliasIndex = 0;
     for (const auto &alias : LegacyColorSymbolAliases) {
-        addColorSymbol(colorSymbols, alias.hex, alias.symbol);
+        addColorSymbol(colorSymbols, alias.hex, QString::fromUtf8(alias.symbol), aliasIndex);
+        ++aliasIndex;
     }
     m_canvas->setColorSymbols(colorSymbols);
 }
@@ -964,8 +995,9 @@ int MainWindow::findPaletteEntryByHex(const QString &hex) const
 
 bool MainWindow::symbolIsInUse(const QString &symbol) const
 {
-    for (const ProjectPaletteEntry &entry : m_projectPalette) {
-        if (entry.symbol == symbol) {
+    const QString normalizedSymbol = normalizedSymbolToken(symbol, 0);
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        if (normalizedSymbolToken(m_projectPalette[index].symbol, index) == normalizedSymbol) {
             return true;
         }
     }
@@ -993,8 +1025,8 @@ QString MainWindow::uniquePasteCode(const QString &preferredCode, const QString 
 QString MainWindow::nextAvailableSymbol() const
 {
     QSet<QString> usedSymbols;
-    for (const ProjectPaletteEntry &entry : m_projectPalette) {
-        usedSymbols.insert(entry.symbol);
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        usedSymbols.insert(normalizedSymbolToken(m_projectPalette[index].symbol, index));
     }
 
     return nextAvailableSymbolFrom(usedSymbols);
@@ -1004,12 +1036,13 @@ QJsonArray MainWindow::paletteToJson() const
 {
     QJsonArray palette;
 
-    for (const ProjectPaletteEntry &entry : m_projectPalette) {
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        const ProjectPaletteEntry &entry = m_projectPalette[index];
         QJsonObject object;
         object["code"] = entry.code;
         object["name"] = entry.name;
         object["hex"] = entry.hex;
-        object["symbol"] = entry.symbol;
+        object["symbol"] = normalizedSymbolToken(entry.symbol, index);
         palette.append(object);
     }
 
@@ -1037,7 +1070,8 @@ QVector<ProjectPaletteEntry> MainWindow::paletteFromJson(const QJsonObject &obje
         const QString code = entryObject.value("code").toString().trimmed();
         QString name = entryObject.value("name").toString().trimmed();
         const QString hex = normalizedHex(entryObject.value("hex").toString());
-        QString symbol = entryObject.value("symbol").toString().trimmed();
+        const QString rawSymbol = entryObject.value("symbol").toString().trimmed();
+        QString symbol = normalizedSymbolToken(rawSymbol, entries.size());
 
         if (code.isEmpty() || hex.isEmpty()) {
             continue;
@@ -1052,12 +1086,8 @@ QVector<ProjectPaletteEntry> MainWindow::paletteFromJson(const QJsonObject &obje
             continue;
         }
 
-        if (symbol.isEmpty() || usedSymbols.contains(symbol)) {
+        if (usedSymbols.contains(symbol)) {
             symbol = nextAvailableSymbolFrom(usedSymbols);
-        }
-
-        if (symbol.isEmpty()) {
-            continue;
         }
 
         entries.append({code, name, hex, symbol});
@@ -1121,6 +1151,16 @@ void MainWindow::setupMenus()
 
     editMenu->addSeparator();
 
+    auto *selectAllAction = editMenu->addAction("Select &All");
+    selectAllAction->setShortcut(QKeySequence::SelectAll);
+    connect(selectAllAction, &QAction::triggered, this, &MainWindow::selectAll);
+
+    auto *clearSelectionAction = editMenu->addAction("Clear Selection");
+    clearSelectionAction->setShortcut(QKeySequence(Qt::Key_Escape));
+    connect(clearSelectionAction, &QAction::triggered, this, &MainWindow::clearSelection);
+
+    editMenu->addSeparator();
+
     auto *copyAction = editMenu->addAction("&Copy");
     copyAction->setShortcut(QKeySequence::Copy);
     connect(copyAction, &QAction::triggered, this, &MainWindow::copySelection);
@@ -1133,7 +1173,13 @@ void MainWindow::setupMenus()
     pasteAction->setShortcut(QKeySequence::Paste);
     connect(pasteAction, &QAction::triggered, this, &MainWindow::pasteClipboard);
 
+    auto *pasteImageAction = editMenu->addAction("Paste Image from Clipboard...");
+    connect(pasteImageAction, &QAction::triggered, this, &MainWindow::pasteImageFromClipboard);
+
     editMenu->addSeparator();
+
+    auto *cropAction = editMenu->addAction("Crop to Selection");
+    connect(cropAction, &QAction::triggered, this, &MainWindow::cropToSelection);
 
     auto *deleteAction = editMenu->addAction("&Delete Selection");
     deleteAction->setShortcut(QKeySequence::Delete);
@@ -1250,6 +1296,66 @@ void MainWindow::copySelection()
     copySelectionToClipboard();
 }
 
+void MainWindow::selectAll()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    m_canvas->selectAll();
+    statusBar()->showMessage("Selected entire pattern");
+}
+
+void MainWindow::clearSelection()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    if (!m_canvas->hasSelection()) {
+        statusBar()->showMessage("No selection to clear");
+        return;
+    }
+
+    m_canvas->clearSelection();
+    statusBar()->showMessage("Selection cleared");
+}
+
+void MainWindow::cropToSelection()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    if (!m_canvas->hasSelection()) {
+        QMessageBox::information(this, "Crop to Selection", "Select an area before cropping the pattern.");
+        return;
+    }
+
+    const QRect selection = m_canvas->selectionRect();
+    const StitchCanvas::CellBlock block = m_canvas->selectedCellBlock();
+    const StitchCanvas::PatternSnapshot snapshot = m_canvas->patternSnapshot();
+    if (!block.isValid() || !snapshot.isValid()) {
+        QMessageBox::warning(this, "Crop to Selection", "The current selection cannot be cropped.");
+        return;
+    }
+
+    if (selection == QRect(0, 0, snapshot.width, snapshot.height)) {
+        statusBar()->showMessage("Selection already covers the full pattern");
+        return;
+    }
+
+    pushUndoSnapshot();
+    if (!m_canvas->setPatternFromCells(block.width, block.height, block.cells)) {
+        popUndoSnapshot();
+        QMessageBox::warning(this, "Crop to Selection", "Could not crop the pattern to the current selection.");
+        return;
+    }
+
+    setProjectDirty(true);
+    statusBar()->showMessage(QString("Cropped pattern to %1 x %2 stitches").arg(block.width).arg(block.height));
+}
+
 void MainWindow::cutSelection()
 {
     if (!copySelectionToClipboard()) {
@@ -1269,7 +1375,12 @@ void MainWindow::cutSelection()
 void MainWindow::pasteClipboard()
 {
     if (!m_clipboard.isValid()) {
-        statusBar()->showMessage("No copied selection to paste");
+        if (!clipboardImage().isNull()) {
+            pasteImageFromClipboard();
+            return;
+        }
+
+        statusBar()->showMessage("No copied selection or clipboard image to paste");
         return;
     }
 
@@ -1302,6 +1413,111 @@ void MainWindow::pasteClipboard()
         setProjectDirty(true);
     }
     statusBar()->showMessage(QString("Pasted %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height));
+}
+
+void MainWindow::pasteImageFromClipboard()
+{
+    if (m_canvas == nullptr) {
+        return;
+    }
+
+    const QImage image = clipboardImage();
+    if (image.isNull()) {
+        QMessageBox::information(
+            this,
+            "Paste Image from Clipboard",
+            "The clipboard does not contain an image."
+        );
+        return;
+    }
+
+    QPoint targetCell;
+    if (m_canvas->hasSelection()) {
+        targetCell = m_canvas->selectionRect().topLeft();
+    } else if (m_canvas->hasLastClickedCell()) {
+        targetCell = m_canvas->lastClickedCell();
+    } else {
+        statusBar()->showMessage("Click a target cell or select an area before pasting an image");
+        return;
+    }
+
+    ImportImageDialog dialog(
+        image.width(),
+        image.height(),
+        MaxPatternSize,
+        [this, &image](const ImportImageSettings &settings) {
+            const ImportConversionResult result = convertImportedImage(image, settings);
+            if (!result.isValid) {
+                return ImportPreviewData{false, QImage(), QString(), result.errorText};
+            }
+
+            const QString summary = QString(
+                "%1 x %2 stitches\n"
+                "Mode: %3\n"
+                "Colors used: %4\n"
+                "Empty cells: %5"
+            ).arg(result.width)
+                .arg(result.height)
+                .arg(importModeText(settings.paletteMode))
+                .arg(result.colorCount)
+                .arg(result.emptyCount);
+
+            return ImportPreviewData{true, result.previewImage, summary, QString()};
+        },
+        this
+    );
+    dialog.setWindowTitle("Paste Image from Clipboard");
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const ImportConversionResult result = convertImportedImage(image, dialog.settings());
+    if (!result.isValid) {
+        QMessageBox::warning(this, "Paste Image from Clipboard", result.errorText);
+        return;
+    }
+
+    StitchCanvas::CellBlock block;
+    block.width = result.width;
+    block.height = result.height;
+    block.cells = result.cells;
+
+    pushUndoSnapshot();
+
+    bool paletteChanged = false;
+    if (dialog.paletteMode() == ImportPaletteMode::MatchToDmcColors) {
+        QString paletteError;
+        if (!addMissingPaletteEntries(
+                paletteEntriesUsedByCells(result.paletteEntries, result.cells),
+                &paletteChanged,
+                &paletteError
+            )) {
+            popUndoSnapshot();
+            QMessageBox::warning(
+                this,
+                "Paste Image from Clipboard",
+                paletteError.isEmpty()
+                    ? QString("Could not add the DMC colors needed for the pasted image.")
+                    : paletteError
+            );
+            return;
+        }
+    }
+
+    const bool cellsChanged = m_canvas->pasteCellBlock(block, targetCell);
+    if (!paletteChanged && !cellsChanged) {
+        popUndoSnapshot();
+        statusBar()->showMessage("Pasted image did not change the pattern");
+        return;
+    }
+
+    if (paletteChanged) {
+        setProjectDirty(true);
+    }
+
+    statusBar()->showMessage(
+        QString("Pasted clipboard image as %1 x %2 stitches").arg(result.width).arg(result.height)
+    );
 }
 
 void MainWindow::deleteSelection()
@@ -1393,13 +1609,9 @@ bool MainWindow::restoreClipboardPaletteColors()
         if (entry.name.trimmed().isEmpty()) {
             entry.name = QString("Pasted %1").arg(hex);
         }
-        if (entry.symbol.isEmpty() || symbolIsInUse(entry.symbol)) {
+        entry.symbol = normalizedSymbolToken(entry.symbol, m_projectPalette.size());
+        if (symbolIsInUse(entry.symbol)) {
             entry.symbol = nextAvailableSymbol();
-        }
-
-        if (entry.symbol.isEmpty()) {
-            statusBar()->showMessage(QString("No chart symbol available for pasted color %1").arg(hex));
-            continue;
         }
 
         m_projectPalette.append(entry);
@@ -1414,6 +1626,128 @@ bool MainWindow::restoreClipboardPaletteColors()
     }
 
     return changed;
+}
+
+QImage MainWindow::clipboardImage() const
+{
+    const QClipboard *clipboard = QApplication::clipboard();
+    if (clipboard == nullptr) {
+        return QImage();
+    }
+
+    const QMimeData *mimeData = clipboard->mimeData(QClipboard::Clipboard);
+    if (mimeData == nullptr) {
+        return QImage();
+    }
+
+    if (mimeData->hasImage()) {
+        const QVariant imageData = mimeData->imageData();
+        if (imageData.canConvert<QImage>()) {
+            const QImage image = qvariant_cast<QImage>(imageData);
+            if (!image.isNull()) {
+                return image;
+            }
+        }
+
+        if (imageData.canConvert<QPixmap>()) {
+            const QImage image = qvariant_cast<QPixmap>(imageData).toImage();
+            if (!image.isNull()) {
+                return image;
+            }
+        }
+    }
+
+    for (const QString &format : mimeData->formats()) {
+        if (!format.startsWith("image/", Qt::CaseInsensitive)) {
+            continue;
+        }
+
+        QImage image;
+        if (image.loadFromData(mimeData->data(format))) {
+            return image;
+        }
+    }
+
+    return QImage();
+}
+
+bool MainWindow::addMissingPaletteEntries(
+    const QVector<ProjectPaletteEntry> &entries,
+    bool *changed,
+    QString *errorMessage
+)
+{
+    if (changed != nullptr) {
+        *changed = false;
+    }
+    if (errorMessage != nullptr) {
+        errorMessage->clear();
+    }
+
+    QSet<QString> existingHexes;
+    QSet<QString> usedCodes;
+    QSet<QString> usedSymbols;
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        const ProjectPaletteEntry &entry = m_projectPalette[index];
+        existingHexes.insert(normalizedHex(entry.hex));
+        usedCodes.insert(normalizedCode(entry.code));
+        usedSymbols.insert(normalizedSymbolToken(entry.symbol, index));
+    }
+
+    QVector<ProjectPaletteEntry> additions;
+    for (const ProjectPaletteEntry &sourceEntry : entries) {
+        const QString hex = normalizedHex(sourceEntry.hex);
+        if (hex.isEmpty() || existingHexes.contains(hex)) {
+            continue;
+        }
+
+        ProjectPaletteEntry entry = sourceEntry;
+        entry.hex = hex;
+
+        QString code = entry.code.trimmed();
+        if (code.isEmpty() || usedCodes.contains(normalizedCode(code))) {
+            code = QString("HEX%1").arg(hex.mid(1));
+        }
+
+        const QString baseCode = code;
+        int suffix = 2;
+        while (usedCodes.contains(normalizedCode(code))) {
+            code = QString("%1-%2").arg(baseCode).arg(suffix);
+            ++suffix;
+        }
+        entry.code = code;
+
+        entry.name = entry.name.trimmed();
+        if (entry.name.isEmpty()) {
+            entry.name = QString("Pasted %1").arg(hex);
+        }
+
+        entry.symbol = normalizedSymbolToken(entry.symbol, m_projectPalette.size() + additions.size());
+        if (usedSymbols.contains(entry.symbol)) {
+            entry.symbol = nextAvailableSymbolFrom(usedSymbols);
+        }
+
+        additions.append(entry);
+        existingHexes.insert(hex);
+        usedCodes.insert(normalizedCode(entry.code));
+        usedSymbols.insert(entry.symbol);
+    }
+
+    if (additions.isEmpty()) {
+        return true;
+    }
+
+    for (const ProjectPaletteEntry &entry : additions) {
+        m_projectPalette.append(entry);
+    }
+
+    refreshProjectPaletteUi();
+    selectPaletteEntry(m_selectedPaletteIndex);
+
+    if (changed != nullptr) {
+        *changed = true;
+    }
+    return true;
 }
 
 void MainWindow::pushUndoSnapshot()
@@ -1765,8 +2099,9 @@ void MainWindow::exportPdf(PdfExportMode mode)
 
     QVector<PdfPaletteEntry> pdfPalette;
     pdfPalette.reserve(m_projectPalette.size());
-    for (const ProjectPaletteEntry &entry : m_projectPalette) {
-        pdfPalette.append({entry.code, entry.name, entry.hex, entry.symbol});
+    for (int index = 0; index < m_projectPalette.size(); ++index) {
+        const ProjectPaletteEntry &entry = m_projectPalette[index];
+        pdfPalette.append({entry.code, entry.name, entry.hex, normalizedSymbolToken(entry.symbol, index)});
     }
 
     QString errorMessage;
@@ -1875,8 +2210,7 @@ ImportConversionResult MainWindow::convertImportedImage(const QImage &image, con
 
 QVector<ProjectPaletteEntry> MainWindow::dmcPaletteFromImage(const QImage &scaledImage, int maxColors) const
 {
-    const QVector<QString> &symbols = symbolPool();
-    const int colorLimit = qMin(qBound(2, maxColors, 64), static_cast<int>(symbols.size()));
+    const int colorLimit = qBound(2, maxColors, 64);
     QSet<QString> usedCodes;
     QVector<ProjectPaletteEntry> palette;
     palette.reserve(colorLimit);
@@ -1901,7 +2235,7 @@ QVector<ProjectPaletteEntry> MainWindow::dmcPaletteFromImage(const QImage &scale
         entry.code = dmcColor.code;
         entry.name = dmcColor.name;
         entry.hex = normalizedHex(dmcColor.hex);
-        entry.symbol = symbols[palette.size()];
+        entry.symbol = StitchSymbols::symbolForIndex(palette.size());
         palette.append(entry);
         usedCodes.insert(normalizedDmcCode);
     }
