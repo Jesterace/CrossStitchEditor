@@ -1,17 +1,18 @@
 #pragma once
 
 #include <QColor>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMainWindow>
 #include <QString>
 #include <QVector>
 
+#include "ImportImageDialog.h"
 #include "StitchCanvas.h"
 
 class QAction;
 class QGridLayout;
-class QImage;
 class QLabel;
 class QPushButton;
 class QTableWidget;
@@ -45,6 +46,19 @@ struct ProjectSnapshot {
     {
         return pattern.isValid() && !palette.isEmpty();
     }
+};
+
+struct ImportConversionResult {
+    bool isValid = false;
+    QString errorText;
+    int width = 0;
+    int height = 0;
+    QVector<QColor> cells;
+    QVector<ProjectPaletteEntry> paletteEntries;
+    bool replacesPalette = false;
+    int colorCount = 0;
+    int emptyCount = 0;
+    QImage previewImage;
 };
 
 class MainWindow : public QMainWindow
@@ -91,7 +105,9 @@ private:
 
     bool writePatternFile(const QString &filePath);
     bool readPatternFile(const QString &filePath);
-    QVector<ProjectPaletteEntry> generatedPaletteFromImage(const QImage &scaledImage, int maxColors) const;
+    ImportConversionResult convertImportedImage(const QImage &image, const ImportImageSettings &settings) const;
+    QVector<ProjectPaletteEntry> generatedImagePaletteFromImage(const QImage &scaledImage, int maxColors) const;
+    QVector<ProjectPaletteEntry> dmcPaletteFromImage(const QImage &scaledImage, int maxColors) const;
     QColor nearestPaletteColor(const QColor &color) const;
     QColor nearestPaletteColor(const QColor &color, const QVector<ProjectPaletteEntry> &palette) const;
     bool copySelectionToClipboard();

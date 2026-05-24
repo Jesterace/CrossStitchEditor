@@ -1,19 +1,30 @@
 #include "ImportImageDialog.h"
 
+#include <utility>
+
 #include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QFrame>
 #include <QLabel>
+#include <QPixmap>
 #include <QRadioButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QtGlobal>
 
-ImportImageDialog::ImportImageDialog(int imageWidth, int imageHeight, int maxPatternSize, QWidget *parent)
+ImportImageDialog::ImportImageDialog(
+    int imageWidth,
+    int imageHeight,
+    int maxPatternSize,
+    PreviewProvider previewProvider,
+    QWidget *parent
+)
     : QDialog(parent)
     , m_imageWidth(qMax(1, imageWidth))
     , m_imageHeight(qMax(1, imageHeight))
     , m_maxPatternSize(qMax(1, maxPatternSize))
+    , m_previewProvider(std::move(previewProvider))
 {
     setWindowTitle("Import Image");
 
@@ -50,9 +61,11 @@ ImportImageDialog::ImportImageDialog(int imageWidth, int imageHeight, int maxPat
 
     m_useCurrentPaletteRadio = new QRadioButton("Use current project palette", this);
     m_useCurrentPaletteRadio->setChecked(true);
-    m_generatePaletteRadio = new QRadioButton("Generate palette from image", this);
+    m_generatePaletteRadio = new QRadioButton("Generate image palette", this);
+    m_matchDmcRadio = new QRadioButton("Match to DMC colors", this);
     layout->addRow("Palette:", m_useCurrentPaletteRadio);
     layout->addRow(QString(), m_generatePaletteRadio);
+    layout->addRow(QString(), m_matchDmcRadio);
 
     m_maxColorsLabel = new QLabel("Max colors:", this);
     m_maxColorsSpinBox = new QSpinBox(this);
@@ -62,12 +75,37 @@ ImportImageDialog::ImportImageDialog(int imageWidth, int imageHeight, int maxPat
 
     connect(m_widthSpinBox, &QSpinBox::valueChanged, this, &ImportImageDialog::updateHeightFromWidth);
     connect(m_heightSpinBox, &QSpinBox::valueChanged, this, &ImportImageDialog::updateWidthFromHeight);
+    connect(m_preserveAspectCheckBox, &QCheckBox::toggled, this, [this](bool checked) {
+        if (checked) {
+            updateHeightFromWidth(m_widthSpinBox->value());
+        } else {
+            updatePreview();
+        }
+    });
     connect(m_useCurrentPaletteRadio, &QRadioButton::toggled, this, [this]() {
         updatePaletteModeUi();
     });
     connect(m_generatePaletteRadio, &QRadioButton::toggled, this, [this]() {
         updatePaletteModeUi();
     });
+    connect(m_matchDmcRadio, &QRadioButton::toggled, this, [this]() {
+        updatePaletteModeUi();
+    });
+    connect(m_maxColorsSpinBox, &QSpinBox::valueChanged, this, [this]() {
+        updatePreview();
+    });
+
+    m_previewLabel = new QLabel(this);
+    m_previewLabel->setAlignment(Qt::AlignCenter);
+    m_previewLabel->setFixedSize(220, 220);
+    m_previewLabel->setFrameShape(QFrame::StyledPanel);
+    m_previewLabel->setStyleSheet("QLabel { background: #f8fafc; color: #4b5563; }");
+    layout->addRow("Preview:", m_previewLabel);
+
+    m_summaryLabel = new QLabel(this);
+    m_summaryLabel->setWordWrap(true);
+    m_summaryLabel->setStyleSheet("QLabel { color: #374151; }");
+    layout->addRow(QString(), m_summaryLabel);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -92,11 +130,17 @@ bool ImportImageDialog::preserveAspectRatio() const
     return m_preserveAspectCheckBox->isChecked();
 }
 
-ImportImageDialog::PaletteMode ImportImageDialog::paletteMode() const
+ImportPaletteMode ImportImageDialog::paletteMode() const
 {
-    return m_generatePaletteRadio->isChecked()
-        ? PaletteMode::GeneratePalette
-        : PaletteMode::UseCurrentPalette;
+    if (m_generatePaletteRadio->isChecked()) {
+        return ImportPaletteMode::GenerateImagePalette;
+    }
+
+    if (m_matchDmcRadio->isChecked()) {
+        return ImportPaletteMode::MatchToDmcColors;
+    }
+
+    return ImportPaletteMode::UseCurrentPalette;
 }
 
 int ImportImageDialog::maxColors() const
@@ -104,9 +148,21 @@ int ImportImageDialog::maxColors() const
     return m_maxColorsSpinBox->value();
 }
 
+ImportImageSettings ImportImageDialog::settings() const
+{
+    return {
+        targetWidth(),
+        targetHeight(),
+        preserveAspectRatio(),
+        paletteMode(),
+        maxColors()
+    };
+}
+
 void ImportImageDialog::updateHeightFromWidth(int width)
 {
     if (!m_preserveAspectCheckBox->isChecked()) {
+        updatePreview();
         return;
     }
 
@@ -117,11 +173,13 @@ void ImportImageDialog::updateHeightFromWidth(int width)
         m_maxPatternSize
     );
     m_heightSpinBox->setValue(height);
+    updatePreview();
 }
 
 void ImportImageDialog::updateWidthFromHeight(int height)
 {
     if (!m_preserveAspectCheckBox->isChecked()) {
+        updatePreview();
         return;
     }
 
@@ -132,12 +190,37 @@ void ImportImageDialog::updateWidthFromHeight(int height)
         m_maxPatternSize
     );
     m_widthSpinBox->setValue(width);
+    updatePreview();
 }
 
 void ImportImageDialog::updatePaletteModeUi()
 {
-    const bool generatePalette = paletteMode() == PaletteMode::GeneratePalette;
-    m_maxColorsLabel->setVisible(generatePalette);
-    m_maxColorsSpinBox->setVisible(generatePalette);
+    const bool usesMaxColors = paletteMode() != ImportPaletteMode::UseCurrentPalette;
+    m_maxColorsLabel->setVisible(usesMaxColors);
+    m_maxColorsSpinBox->setVisible(usesMaxColors);
+    updatePreview();
     adjustSize();
+}
+
+void ImportImageDialog::updatePreview()
+{
+    if (m_previewLabel == nullptr || m_summaryLabel == nullptr || !m_previewProvider) {
+        return;
+    }
+
+    const ImportPreviewData preview = m_previewProvider(settings());
+    if (!preview.isValid) {
+        m_previewLabel->setText("No preview");
+        m_previewLabel->setPixmap(QPixmap());
+        m_summaryLabel->setText(preview.errorText);
+        return;
+    }
+
+    m_previewLabel->setText(QString());
+    m_previewLabel->setPixmap(QPixmap::fromImage(preview.previewImage).scaled(
+        m_previewLabel->size(),
+        Qt::KeepAspectRatio,
+        Qt::SmoothTransformation
+    ));
+    m_summaryLabel->setText(preview.summaryText);
 }
