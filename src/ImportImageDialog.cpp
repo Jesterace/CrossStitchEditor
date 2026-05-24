@@ -61,10 +61,8 @@ ImportImageDialog::ImportImageDialog(
 
     m_useCurrentPaletteRadio = new QRadioButton("Use current project palette", this);
     m_useCurrentPaletteRadio->setChecked(true);
-    m_generatePaletteRadio = new QRadioButton("Generate image palette", this);
     m_matchDmcRadio = new QRadioButton("Match to DMC colors", this);
     layout->addRow("Palette:", m_useCurrentPaletteRadio);
-    layout->addRow(QString(), m_generatePaletteRadio);
     layout->addRow(QString(), m_matchDmcRadio);
 
     m_maxColorsLabel = new QLabel("Max colors:", this);
@@ -83,9 +81,6 @@ ImportImageDialog::ImportImageDialog(
         }
     });
     connect(m_useCurrentPaletteRadio, &QRadioButton::toggled, this, [this]() {
-        updatePaletteModeUi();
-    });
-    connect(m_generatePaletteRadio, &QRadioButton::toggled, this, [this]() {
         updatePaletteModeUi();
     });
     connect(m_matchDmcRadio, &QRadioButton::toggled, this, [this]() {
@@ -132,10 +127,6 @@ bool ImportImageDialog::preserveAspectRatio() const
 
 ImportPaletteMode ImportImageDialog::paletteMode() const
 {
-    if (m_generatePaletteRadio->isChecked()) {
-        return ImportPaletteMode::GenerateImagePalette;
-    }
-
     if (m_matchDmcRadio->isChecked()) {
         return ImportPaletteMode::MatchToDmcColors;
     }
@@ -195,7 +186,7 @@ void ImportImageDialog::updateWidthFromHeight(int height)
 
 void ImportImageDialog::updatePaletteModeUi()
 {
-    const bool usesMaxColors = paletteMode() != ImportPaletteMode::UseCurrentPalette;
+    const bool usesMaxColors = paletteMode() == ImportPaletteMode::MatchToDmcColors;
     m_maxColorsLabel->setVisible(usesMaxColors);
     m_maxColorsSpinBox->setVisible(usesMaxColors);
     updatePreview();

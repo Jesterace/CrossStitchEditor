@@ -56,8 +56,8 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.19";
-constexpr const char *AppTitle = "CrossStitchEditor v0.19";
+constexpr const char *AppVersion = "0.20";
+constexpr const char *AppTitle = "CrossStitchEditor v0.20";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -209,8 +209,6 @@ QString importModeText(ImportPaletteMode mode)
     switch (mode) {
     case ImportPaletteMode::UseCurrentPalette:
         return "Use current project palette";
-    case ImportPaletteMode::GenerateImagePalette:
-        return "Generate image palette";
     case ImportPaletteMode::MatchToDmcColors:
         return "Match to DMC colors";
     }
@@ -996,8 +994,11 @@ void MainWindow::setupMenus()
     saveAsAction->setShortcut(QKeySequence::SaveAs);
     connect(saveAsAction, &QAction::triggered, this, &MainWindow::savePatternAs);
 
-    auto *exportPdfAction = fileMenu->addAction("Export &PDF...");
-    connect(exportPdfAction, &QAction::triggered, this, &MainWindow::exportPdf);
+    auto *exportPrintablePdfAction = fileMenu->addAction("Export &Printable PDF...");
+    connect(exportPrintablePdfAction, &QAction::triggered, this, &MainWindow::exportPrintablePdf);
+
+    auto *exportPatternKeeperPdfAction = fileMenu->addAction("Export Pattern &Keeper PDF...");
+    connect(exportPatternKeeperPdfAction, &QAction::triggered, this, &MainWindow::exportPatternKeeperPdf);
 
     fileMenu->addSeparator();
 
@@ -1567,7 +1568,17 @@ void MainWindow::savePatternAs()
     }
 }
 
-void MainWindow::exportPdf()
+void MainWindow::exportPrintablePdf()
+{
+    exportPdf(PdfExportMode::Printable);
+}
+
+void MainWindow::exportPatternKeeperPdf()
+{
+    exportPdf(PdfExportMode::PatternKeeper);
+}
+
+void MainWindow::exportPdf(PdfExportMode mode)
 {
     if (m_canvas == nullptr) {
         return;
@@ -1579,9 +1590,13 @@ void MainWindow::exportPdf()
         return;
     }
 
+    const QString dialogTitle = mode == PdfExportMode::PatternKeeper
+        ? QStringLiteral("Export Pattern Keeper PDF")
+        : QStringLiteral("Export Printable PDF");
+
     const QString filePath = QFileDialog::getSaveFileName(
         this,
-        "Export PDF",
+        dialogTitle,
         QString(),
         "PDF Files (*.pdf)"
     );
@@ -1606,7 +1621,7 @@ void MainWindow::exportPdf()
     }
 
     QString errorMessage;
-    if (!PdfExporter::exportPattern(finalPath, title, AppVersion, snapshot, pdfPalette, &errorMessage)) {
+    if (!PdfExporter::exportPattern(finalPath, title, AppVersion, snapshot, pdfPalette, mode, &errorMessage)) {
         QMessageBox::warning(
             this,
             "Export PDF Failed",
@@ -1615,7 +1630,10 @@ void MainWindow::exportPdf()
         return;
     }
 
-    statusBar()->showMessage(QString("Exported PDF: %1").arg(finalPath));
+    const QString statusPrefix = mode == PdfExportMode::PatternKeeper
+        ? QStringLiteral("Exported Pattern Keeper PDF")
+        : QStringLiteral("Exported printable PDF");
+    statusBar()->showMessage(QString("%1: %2").arg(statusPrefix, finalPath));
 }
 
 bool MainWindow::writePatternFile(const QString &filePath)
@@ -1668,13 +1686,6 @@ ImportConversionResult MainWindow::convertImportedImage(const QImage &image, con
             return result;
         }
         break;
-    case ImportPaletteMode::GenerateImagePalette:
-        result.paletteEntries = generatedImagePaletteFromImage(scaledImage, settings.maxColors);
-        if (result.paletteEntries.isEmpty()) {
-            result.errorText = "Could not generate a palette from this image.";
-            return result;
-        }
-        break;
     case ImportPaletteMode::MatchToDmcColors:
         result.paletteEntries = dmcPaletteFromImage(scaledImage, settings.maxColors);
         if (result.paletteEntries.isEmpty()) {
@@ -1711,38 +1722,6 @@ ImportConversionResult MainWindow::convertImportedImage(const QImage &image, con
     result.colorCount = usedHexes.size();
     result.isValid = true;
     return result;
-}
-
-QVector<ProjectPaletteEntry> MainWindow::generatedImagePaletteFromImage(const QImage &scaledImage, int maxColors) const
-{
-    const QVector<QString> &symbols = symbolPool();
-    const int colorLimit = qMin(qBound(2, maxColors, 64), static_cast<int>(symbols.size()));
-    QSet<QString> usedHexes;
-    QVector<ProjectPaletteEntry> palette;
-    palette.reserve(colorLimit);
-
-    for (const ColorBucket &bucket : sortedColorBucketsFromImage(scaledImage)) {
-        if (palette.size() >= colorLimit) {
-            break;
-        }
-
-        const QColor representativeColor = representativeColorForBucket(bucket);
-        const QString hex = representativeColor.name(QColor::HexRgb).toUpper();
-        if (usedHexes.contains(hex)) {
-            continue;
-        }
-
-        const int colorNumber = palette.size() + 1;
-        ProjectPaletteEntry entry;
-        entry.code = QString("IMG%1").arg(colorNumber, 2, 10, QChar('0'));
-        entry.name = QString("Image Color %1").arg(colorNumber);
-        entry.hex = hex;
-        entry.symbol = symbols[palette.size()];
-        palette.append(entry);
-        usedHexes.insert(hex);
-    }
-
-    return palette;
 }
 
 QVector<ProjectPaletteEntry> MainWindow::dmcPaletteFromImage(const QImage &scaledImage, int maxColors) const

@@ -22,6 +22,7 @@ namespace {
 constexpr qreal PdfMarginInches = 0.35;
 constexpr int PdfResolution = 300;
 constexpr qreal MaxChartCellSize = 42.0;
+constexpr qreal PatternKeeperCellSize = 30.0;
 
 struct LegendEntry {
     QString code;
@@ -222,9 +223,8 @@ void drawFooter(
         QStringLiteral("CrossStitchEditor %1 | Page %2").arg(appVersion).arg(pageNumber)
     );
 }
-}
 
-bool PdfExporter::exportPattern(
+bool exportPatternKeeperPattern(
     const QString &filePath,
     const QString &title,
     const QString &appVersion,
@@ -238,6 +238,362 @@ bool PdfExporter::exportPattern(
             *errorMessage = QStringLiteral("There is no valid pattern to export.");
         }
         return false;
+    }
+
+    const QVector<LegendEntry> legendEntries = buildLegendEntries(snapshot, palette);
+    const QHash<QString, LegendEntry> legendLookup = legendByHex(legendEntries);
+    const int stitchedCount = totalStitchedCells(snapshot);
+
+    QPrinter printer(QPrinter::HighResolution);
+    printer.setResolution(PdfResolution);
+    printer.setOutputFormat(QPrinter::PdfFormat);
+    printer.setOutputFileName(filePath);
+    printer.setPageSize(QPageSize(QPageSize::A4));
+    printer.setPageOrientation(snapshot.width > snapshot.height ? QPageLayout::Landscape : QPageLayout::Portrait);
+    printer.setPageMargins(QMarginsF(PdfMarginInches, PdfMarginInches, PdfMarginInches, PdfMarginInches), QPageLayout::Inch);
+    printer.setCreator(QStringLiteral("CrossStitchEditor %1").arg(appVersion));
+    printer.setDocName(title + QStringLiteral(" - Pattern Keeper"));
+
+    QPainter painter;
+    if (!painter.begin(&printer)) {
+        if (errorMessage != nullptr) {
+            *errorMessage = QStringLiteral("Could not create the Pattern Keeper PDF file.");
+        }
+        return false;
+    }
+
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    painter.setRenderHint(QPainter::TextAntialiasing, true);
+
+    const QRectF pageRect(printer.pageLayout().paintRectPixels(printer.resolution()));
+
+    QFont titleFont = painter.font();
+    titleFont.setPointSize(17);
+    titleFont.setBold(true);
+
+    QFont bodyFont = painter.font();
+    bodyFont.setPointSize(9);
+    bodyFont.setBold(false);
+
+    QFont boldFont = bodyFont;
+    boldFont.setBold(true);
+
+    const QFontMetricsF titleMetrics(titleFont);
+    const QFontMetricsF bodyMetrics(bodyFont);
+    const qreal footerReserve = bodyMetrics.height() * 2.4;
+    const qreal headerHeight = titleMetrics.height() * 1.35 + bodyMetrics.height() * 3.65;
+    const qreal chartLabelTop = pageRect.top() + headerHeight;
+
+    QFont numberFont = bodyFont;
+    numberFont.setPointSize(8);
+    numberFont.setBold(true);
+    const QFontMetricsF numberMetrics(numberFont);
+    const qreal topLabelGutter = numberMetrics.height() * 1.35;
+    const qreal leftLabelGutter = qMax(
+        numberMetrics.horizontalAdvance(QString::number(qMax(snapshot.width, snapshot.height))) + numberMetrics.height(),
+        bodyMetrics.horizontalAdvance(QStringLiteral("0000"))
+    );
+
+    const qreal chartAreaWidth = qMax<qreal>(1.0, pageRect.width() - leftLabelGutter);
+    const qreal chartAreaHeight = qMax<qreal>(1.0, pageRect.bottom() - chartLabelTop - topLabelGutter - footerReserve);
+    const int columnsPerPage = qMax(1, static_cast<int>(std::floor(chartAreaWidth / PatternKeeperCellSize)));
+    const int rowsPerPage = qMax(1, static_cast<int>(std::floor(chartAreaHeight / PatternKeeperCellSize)));
+
+    auto drawPatternKeeperHeader = [&](const QString &subtitle, int pageNumber) -> qreal {
+        painter.fillRect(pageRect, Qt::white);
+
+        qreal y = pageRect.top();
+        painter.setFont(titleFont);
+        painter.setPen(Qt::black);
+        painter.drawText(QRectF(pageRect.left(), y, pageRect.width(), titleMetrics.height() * 1.35),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         title);
+        y += titleMetrics.height() * 1.35;
+
+        painter.setFont(boldFont);
+        painter.drawText(QRectF(pageRect.left(), y, pageRect.width(), bodyMetrics.height() * 1.25),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         subtitle);
+        y += bodyMetrics.height() * 1.35;
+
+        painter.setFont(bodyFont);
+        painter.drawText(QRectF(pageRect.left(), y, pageRect.width(), bodyMetrics.height() * 1.25),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("%1 x %2 stitches | %3 stitched | %4 colors")
+                             .arg(snapshot.width)
+                             .arg(snapshot.height)
+                             .arg(stitchedCount)
+                             .arg(legendEntries.size()));
+        y += bodyMetrics.height() * 1.45;
+
+        QPen separatorPen(QColor("#6b7280"));
+        separatorPen.setWidthF(1.0);
+        painter.setPen(separatorPen);
+        painter.drawLine(QPointF(pageRect.left(), y), QPointF(pageRect.right(), y));
+
+        drawFooter(painter, pageRect, appVersion, pageNumber, QStringLiteral("Pattern Keeper starter export"));
+        return y + bodyMetrics.height() * 0.85;
+    };
+
+    auto drawChartTile = [&](int pageNumber, int columnStart, int rowStart, int tileColumns, int tileRows) {
+        const int columnEnd = columnStart + tileColumns;
+        const int rowEnd = rowStart + tileRows;
+        const QString subtitle = QStringLiteral("Pattern Keeper symbol chart | Columns %1-%2, rows %3-%4")
+            .arg(columnStart + 1)
+            .arg(columnEnd)
+            .arg(rowStart + 1)
+            .arg(rowEnd);
+        const qreal labelTop = drawPatternKeeperHeader(subtitle, pageNumber);
+        const qreal cellSize = qMin(PatternKeeperCellSize, qMin(chartAreaWidth / tileColumns, chartAreaHeight / tileRows));
+        const QSizeF chartSize(cellSize * tileColumns, cellSize * tileRows);
+        const QRectF chartRect(
+            pageRect.left() + leftLabelGutter + (chartAreaWidth - chartSize.width()) / 2.0,
+            labelTop + topLabelGutter,
+            chartSize.width(),
+            chartSize.height()
+        );
+
+        painter.fillRect(chartRect, Qt::white);
+
+        QPen gridPen(QColor("#9ca3af"));
+        gridPen.setWidthF(qMax<qreal>(0.7, cellSize * 0.025));
+        painter.setPen(gridPen);
+        for (int column = 0; column <= tileColumns; ++column) {
+            const qreal lineX = chartRect.left() + column * cellSize;
+            painter.drawLine(QPointF(lineX, chartRect.top()), QPointF(lineX, chartRect.bottom()));
+        }
+        for (int row = 0; row <= tileRows; ++row) {
+            const qreal lineY = chartRect.top() + row * cellSize;
+            painter.drawLine(QPointF(chartRect.left(), lineY), QPointF(chartRect.right(), lineY));
+        }
+
+        QPen majorGridPen(QColor("#111827"));
+        majorGridPen.setWidthF(qMax<qreal>(1.4, cellSize * 0.06));
+        painter.setPen(majorGridPen);
+        for (int globalColumn = columnStart; globalColumn <= columnEnd; ++globalColumn) {
+            if (globalColumn % 10 != 0) {
+                continue;
+            }
+
+            const qreal lineX = chartRect.left() + (globalColumn - columnStart) * cellSize;
+            painter.drawLine(QPointF(lineX, chartRect.top()), QPointF(lineX, chartRect.bottom()));
+        }
+        for (int globalRow = rowStart; globalRow <= rowEnd; ++globalRow) {
+            if (globalRow % 10 != 0) {
+                continue;
+            }
+
+            const qreal lineY = chartRect.top() + (globalRow - rowStart) * cellSize;
+            painter.drawLine(QPointF(chartRect.left(), lineY), QPointF(chartRect.right(), lineY));
+        }
+
+        QPen centerPen(QColor("#b91c1c"));
+        centerPen.setWidthF(qMax<qreal>(1.6, cellSize * 0.07));
+        painter.setPen(centerPen);
+        const qreal centerColumn = static_cast<qreal>(snapshot.width) / 2.0;
+        const qreal centerRow = static_cast<qreal>(snapshot.height) / 2.0;
+        if (centerColumn >= columnStart && centerColumn <= columnEnd) {
+            const qreal centerX = chartRect.left() + (centerColumn - columnStart) * cellSize;
+            painter.drawLine(QPointF(centerX, chartRect.top()), QPointF(centerX, chartRect.bottom()));
+        }
+        if (centerRow >= rowStart && centerRow <= rowEnd) {
+            const qreal centerY = chartRect.top() + (centerRow - rowStart) * cellSize;
+            painter.drawLine(QPointF(chartRect.left(), centerY), QPointF(chartRect.right(), centerY));
+        }
+
+        painter.setFont(numberFont);
+        painter.setPen(Qt::black);
+        const qreal numberPadding = qMax<qreal>(2.0, cellSize * 0.16);
+        int firstColumnLabel = ((columnStart + 9) / 10) * 10;
+        if (firstColumnLabel == 0) {
+            firstColumnLabel = 10;
+        }
+        for (int globalColumn = firstColumnLabel; globalColumn <= columnEnd; globalColumn += 10) {
+            const QString label = QString::number(globalColumn);
+            const qreal lineX = chartRect.left() + (globalColumn - columnStart) * cellSize;
+            const qreal labelWidth = numberMetrics.horizontalAdvance(label) + numberPadding * 2.0;
+            painter.drawText(QRectF(lineX - labelWidth / 2.0,
+                                    labelTop,
+                                    labelWidth,
+                                    topLabelGutter * 0.85),
+                             Qt::AlignHCenter | Qt::AlignBottom,
+                             label);
+        }
+
+        int firstRowLabel = ((rowStart + 9) / 10) * 10;
+        if (firstRowLabel == 0) {
+            firstRowLabel = 10;
+        }
+        for (int globalRow = firstRowLabel; globalRow <= rowEnd; globalRow += 10) {
+            const QString label = QString::number(globalRow);
+            const qreal lineY = chartRect.top() + (globalRow - rowStart) * cellSize;
+            painter.drawText(QRectF(pageRect.left(),
+                                    lineY - numberMetrics.height() / 2.0,
+                                    chartRect.left() - pageRect.left() - cellSize * 0.25,
+                                    numberMetrics.height()),
+                             Qt::AlignRight | Qt::AlignVCenter,
+                             label);
+        }
+
+        QFont symbolFont = bodyFont;
+        symbolFont.setBold(true);
+        for (int row = 0; row < tileRows; ++row) {
+            for (int column = 0; column < tileColumns; ++column) {
+                const int globalColumn = columnStart + column;
+                const int globalRow = rowStart + row;
+                const QColor cellColor = snapshot.cells[globalRow * snapshot.width + globalColumn];
+                if (!cellColor.isValid()) {
+                    continue;
+                }
+
+                const LegendEntry entry = legendLookup.value(normalizedHex(cellColor));
+                if (entry.symbol.isEmpty()) {
+                    continue;
+                }
+
+                int symbolPixels = qMax(9, static_cast<int>(std::floor(cellSize * 0.72)));
+                if (entry.symbol.size() > 1) {
+                    symbolPixels = qMax(8, static_cast<int>(std::floor(cellSize * 0.54)));
+                }
+
+                symbolFont.setPixelSize(qMin(symbolPixels, 72));
+                painter.setFont(symbolFont);
+                painter.setPen(Qt::black);
+
+                const qreal pad = qMax<qreal>(1.0, cellSize / 8.0);
+                const QRectF cellRect(
+                    chartRect.left() + column * cellSize,
+                    chartRect.top() + row * cellSize,
+                    cellSize,
+                    cellSize
+                );
+                painter.drawText(cellRect.adjusted(pad, pad, -pad, -pad), Qt::AlignCenter, entry.symbol);
+            }
+        }
+    };
+
+    auto drawLegendPage = [&](int startIndex, int pageNumber) -> int {
+        qreal y = drawPatternKeeperHeader(QStringLiteral("Pattern Keeper thread key"), pageNumber);
+
+        if (legendEntries.isEmpty()) {
+            painter.setFont(bodyFont);
+            painter.setPen(Qt::black);
+            painter.drawText(QRectF(pageRect.left(), y, pageRect.width(), bodyMetrics.height() * 2.0),
+                             Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("No stitched colors were found."));
+            return startIndex;
+        }
+
+        const qreal tableX = pageRect.left();
+        const qreal tableWidth = pageRect.width();
+        const qreal headerHeight = bodyMetrics.height() * 1.6;
+        const qreal rowHeight = bodyMetrics.height() * 2.35;
+        const qreal symbolWidth = tableWidth * 0.16;
+        const qreal codeWidth = tableWidth * 0.18;
+        const qreal stitchWidth = tableWidth * 0.15;
+        const qreal nameWidth = tableWidth - symbolWidth - codeWidth - stitchWidth;
+        const int rowsPerPage = qMax(1, static_cast<int>(std::floor((pageRect.bottom() - y - headerHeight - footerReserve) / rowHeight)));
+
+        painter.fillRect(QRectF(tableX, y, tableWidth, headerHeight), QColor("#e5e7eb"));
+        painter.setPen(Qt::black);
+        painter.drawRect(QRectF(tableX, y, tableWidth, headerHeight));
+        painter.setFont(boldFont);
+        painter.drawText(QRectF(tableX + 8, y, symbolWidth - 16, headerHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("Symbol"));
+        painter.drawText(QRectF(tableX + symbolWidth + 8, y, codeWidth - 16, headerHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("DMC"));
+        painter.drawText(QRectF(tableX + symbolWidth + codeWidth + 8, y, nameWidth - 16, headerHeight), Qt::AlignLeft | Qt::AlignVCenter, QStringLiteral("Color name"));
+        painter.drawText(QRectF(tableX + symbolWidth + codeWidth + nameWidth + 8, y, stitchWidth - 16, headerHeight), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("Stitches"));
+
+        y += headerHeight;
+        int nextIndex = startIndex;
+        const QFontMetricsF bodyFontMetrics(bodyFont);
+        for (int row = 0; row < rowsPerPage && nextIndex < legendEntries.size(); ++row, ++nextIndex) {
+            const LegendEntry &entry = legendEntries[nextIndex];
+            const QRectF rowRect(tableX, y, tableWidth, rowHeight);
+            painter.fillRect(rowRect, row % 2 == 0 ? QColor("#ffffff") : QColor("#f9fafb"));
+            painter.setPen(QColor("#9ca3af"));
+            painter.drawRect(rowRect);
+
+            QFont legendSymbolFont = bodyFont;
+            legendSymbolFont.setBold(true);
+            legendSymbolFont.setPixelSize(qBound(12, static_cast<int>(rowHeight * 0.42), 36));
+            painter.setFont(legendSymbolFont);
+            painter.setPen(Qt::black);
+            painter.drawText(QRectF(tableX + 8, y, symbolWidth - 16, rowHeight), Qt::AlignLeft | Qt::AlignVCenter, entry.symbol);
+
+            painter.setFont(bodyFont);
+            painter.drawText(QRectF(tableX + symbolWidth + 8, y, codeWidth - 16, rowHeight), Qt::AlignLeft | Qt::AlignVCenter, entry.code);
+            painter.drawText(QRectF(tableX + symbolWidth + codeWidth + 8, y, nameWidth - 16, rowHeight),
+                             Qt::AlignLeft | Qt::AlignVCenter,
+                             bodyFontMetrics.elidedText(entry.name, Qt::ElideRight, static_cast<int>(nameWidth - 16)));
+            painter.drawText(QRectF(tableX + symbolWidth + codeWidth + nameWidth + 8, y, stitchWidth - 16, rowHeight),
+                             Qt::AlignRight | Qt::AlignVCenter,
+                             QString::number(entry.stitches));
+            y += rowHeight;
+        }
+
+        painter.setFont(bodyFont);
+        painter.setPen(Qt::black);
+        painter.drawText(QRectF(pageRect.left(), pageRect.bottom() - footerReserve, pageRect.width(), bodyMetrics.height() * 1.2),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("Legend entries %1-%2 of %3")
+                             .arg(startIndex + 1)
+                             .arg(nextIndex)
+                             .arg(legendEntries.size()));
+        return nextIndex;
+    };
+
+    int pageNumber = 1;
+    bool firstPage = true;
+    for (int rowStart = 0; rowStart < snapshot.height; rowStart += rowsPerPage) {
+        const int tileRows = qMin(rowsPerPage, snapshot.height - rowStart);
+        for (int columnStart = 0; columnStart < snapshot.width; columnStart += columnsPerPage) {
+            const int tileColumns = qMin(columnsPerPage, snapshot.width - columnStart);
+            if (!firstPage) {
+                printer.newPage();
+                ++pageNumber;
+            }
+            firstPage = false;
+            drawChartTile(pageNumber, columnStart, rowStart, tileColumns, tileRows);
+        }
+    }
+
+    if (legendEntries.isEmpty()) {
+        printer.newPage();
+        ++pageNumber;
+        drawLegendPage(0, pageNumber);
+    } else {
+        int legendIndex = 0;
+        while (legendIndex < legendEntries.size()) {
+            printer.newPage();
+            ++pageNumber;
+            legendIndex = drawLegendPage(legendIndex, pageNumber);
+        }
+    }
+
+    painter.end();
+    return true;
+}
+}
+
+bool PdfExporter::exportPattern(
+    const QString &filePath,
+    const QString &title,
+    const QString &appVersion,
+    const StitchCanvas::PatternSnapshot &snapshot,
+    const QVector<PdfPaletteEntry> &palette,
+    PdfExportMode mode,
+    QString *errorMessage
+)
+{
+    if (!snapshot.isValid()) {
+        if (errorMessage != nullptr) {
+            *errorMessage = QStringLiteral("There is no valid pattern to export.");
+        }
+        return false;
+    }
+
+    if (mode == PdfExportMode::PatternKeeper) {
+        return exportPatternKeeperPattern(filePath, title, appVersion, snapshot, palette, errorMessage);
     }
 
     const QVector<LegendEntry> legendEntries = buildLegendEntries(snapshot, palette);

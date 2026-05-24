@@ -9,6 +9,7 @@
 #include <QVector>
 
 #include "ImportImageDialog.h"
+#include "PdfExporter.h"
 #include "StitchCanvas.h"
 
 class QAction;
@@ -89,7 +90,9 @@ private:
 
     void newPattern();
     void importImage();
-    void exportPdf();
+    void exportPrintablePdf();
+    void exportPatternKeeperPdf();
+    void exportPdf(PdfExportMode mode);
     void openPattern();
     void savePattern();
     void savePatternAs();
@@ -107,7 +110,6 @@ private:
     bool writePatternFile(const QString &filePath);
     bool readPatternFile(const QString &filePath);
     ImportConversionResult convertImportedImage(const QImage &image, const ImportImageSettings &settings) const;
-    QVector<ProjectPaletteEntry> generatedImagePaletteFromImage(const QImage &scaledImage, int maxColors) const;
     QVector<ProjectPaletteEntry> dmcPaletteFromImage(const QImage &scaledImage, int maxColors) const;
     QColor nearestPaletteColor(const QColor &color) const;
     QColor nearestPaletteColor(const QColor &color, const QVector<ProjectPaletteEntry> &palette) const;

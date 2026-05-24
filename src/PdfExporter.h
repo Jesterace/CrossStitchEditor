@@ -12,6 +12,11 @@ struct PdfPaletteEntry {
     QString symbol;
 };
 
+enum class PdfExportMode {
+    Printable,
+    PatternKeeper
+};
+
 class PdfExporter
 {
 public:
@@ -21,6 +26,7 @@ public:
         const QString &appVersion,
         const StitchCanvas::PatternSnapshot &snapshot,
         const QVector<PdfPaletteEntry> &palette,
+        PdfExportMode mode = PdfExportMode::Printable,
         QString *errorMessage = nullptr
     );
 };

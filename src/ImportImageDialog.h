@@ -13,7 +13,6 @@ class QSpinBox;
 
 enum class ImportPaletteMode {
     UseCurrentPalette,
-    GenerateImagePalette,
     MatchToDmcColors
 };
 
@@ -66,7 +65,6 @@ private:
     QSpinBox *m_heightSpinBox = nullptr;
     QCheckBox *m_preserveAspectCheckBox = nullptr;
     QRadioButton *m_useCurrentPaletteRadio = nullptr;
-    QRadioButton *m_generatePaletteRadio = nullptr;
     QRadioButton *m_matchDmcRadio = nullptr;
     QLabel *m_maxColorsLabel = nullptr;
     QSpinBox *m_maxColorsSpinBox = nullptr;
