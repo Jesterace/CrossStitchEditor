@@ -13,6 +13,8 @@ qt_add_executable(crossstitcheditor
     src/main.cpp
     src/AddColorDialog.cpp
     src/AddColorDialog.h
+    src/DmcColorDatabase.cpp
+    src/DmcColorDatabase.h
     src/ImportImageDialog.cpp
     src/ImportImageDialog.h
     src/MainWindow.cpp
@@ -28,6 +30,7 @@ qt_add_resources(crossstitcheditor "app_icons"
         resources/icons/fill.svg
         resources/icons/pencil.svg
         resources/icons/select.svg
+        data/dmc_colors.tsv
 )
 
 target_link_libraries(crossstitcheditor PRIVATE Qt6::Widgets Qt6::Svg)

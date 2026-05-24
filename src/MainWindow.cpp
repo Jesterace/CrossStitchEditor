@@ -1,4 +1,5 @@
 #include "AddColorDialog.h"
+#include "DmcColorDatabase.h"
 #include "ImportImageDialog.h"
 #include "MainWindow.h"
 #include "StitchCanvas.h"
@@ -1567,7 +1568,7 @@ QVector<ProjectPaletteEntry> MainWindow::generatedPaletteFromImage(const QImage 
 
     const QVector<QString> &symbols = symbolPool();
     const int colorLimit = qMin(qBound(2, maxColors, 64), static_cast<int>(symbols.size()));
-    QSet<QString> usedHexes;
+    QSet<QString> usedCodes;
     QVector<ProjectPaletteEntry> palette;
     palette.reserve(colorLimit);
 
@@ -1581,19 +1582,23 @@ QVector<ProjectPaletteEntry> MainWindow::generatedPaletteFromImage(const QImage 
             qRound(static_cast<double>(bucket.greenSum) / static_cast<double>(bucket.count)),
             qRound(static_cast<double>(bucket.blueSum) / static_cast<double>(bucket.count))
         );
-        const QString hex = representativeColor.name(QColor::HexRgb).toUpper();
-        if (usedHexes.contains(hex)) {
+        const DmcColor dmcColor = DmcColorDatabase::nearestColor(representativeColor);
+        if (dmcColor.code.isEmpty()) {
             continue;
         }
 
-        const int colorNumber = palette.size() + 1;
+        const QString normalizedDmcCode = normalizedCode(dmcColor.code);
+        if (usedCodes.contains(normalizedDmcCode)) {
+            continue;
+        }
+
         ProjectPaletteEntry entry;
-        entry.code = QString("IMG%1").arg(colorNumber, 2, 10, QChar('0'));
-        entry.name = QString("Image Color %1").arg(colorNumber);
-        entry.hex = hex;
+        entry.code = dmcColor.code;
+        entry.name = dmcColor.name;
+        entry.hex = normalizedHex(dmcColor.hex);
         entry.symbol = symbols[palette.size()];
         palette.append(entry);
-        usedHexes.insert(hex);
+        usedCodes.insert(normalizedDmcCode);
     }
 
     return palette;

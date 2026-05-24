@@ -12,38 +12,6 @@
 #include <QTableWidgetItem>
 #include <QVBoxLayout>
 
-namespace {
-const QVector<DmcColor> &dmcSampleLibrary()
-{
-    static const QVector<DmcColor> colors = {
-        {"310", "Black", "#000000"},
-        {"321", "Red", "#C72B3B"},
-        {"666", "Bright Red", "#E31D42"},
-        {"699", "Green", "#056517"},
-        {"700", "Bright Green", "#07731B"},
-        {"702", "Kelly Green", "#47A72F"},
-        {"742", "Tangerine", "#FFBF57"},
-        {"743", "Yellow Medium", "#FFE692"},
-        {"745", "Light Pale Yellow", "#FFE9AD"},
-        {"797", "Royal Blue", "#13477D"},
-        {"820", "Very Dark Royal Blue", "#0E365C"},
-        {"898", "Very Dark Coffee Brown", "#492A13"},
-        {"900", "Dark Burnt Orange", "#D15807"},
-        {"904", "Very Dark Parrot Green", "#557822"},
-        {"939", "Very Dark Navy Blue", "#1B2853"},
-        {"973", "Bright Canary", "#FFC515"},
-        {"995", "Electric Blue", "#2696B6"},
-        {"996", "Electric Blue Medium", "#30C2EC"},
-        {"3078", "Very Light Golden Yellow", "#FDF9CD"},
-        {"B5200", "Snow White", "#FFFFFF"},
-        {"Blanc", "White", "#FCFBF8"},
-        {"Ecru", "Ecru", "#CDBCA3"}
-    };
-
-    return colors;
-}
-}
-
 AddColorDialog::AddColorDialog(QWidget *parent)
     : QDialog(parent)
 {
@@ -107,7 +75,7 @@ void AddColorDialog::filterColors()
     const QString searchText = m_searchEdit->text().trimmed();
     m_filteredColors.clear();
 
-    for (const DmcColor &color : dmcSampleLibrary()) {
+    for (const DmcColor &color : DmcColorDatabase::colors()) {
         const QString dmcCode = QString("DMC %1").arg(color.code);
         if (searchText.isEmpty()
             || color.code.contains(searchText, Qt::CaseInsensitive)

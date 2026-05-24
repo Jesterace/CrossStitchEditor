@@ -4,15 +4,11 @@
 #include <QString>
 #include <QVector>
 
+#include "DmcColorDatabase.h"
+
 class QLineEdit;
 class QPushButton;
 class QTableWidget;
-
-struct DmcColor {
-    QString code;
-    QString name;
-    QString hex;
-};
 
 class AddColorDialog : public QDialog
 {
