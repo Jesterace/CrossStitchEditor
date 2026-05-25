@@ -63,8 +63,8 @@ constexpr int UndoHistoryLimit = 50;
 constexpr int MinZoomPercent = 25;
 constexpr int MaxZoomPercent = 400;
 constexpr int DefaultZoomPercent = 100;
-constexpr const char *AppVersion = "0.24";
-constexpr const char *AppTitle = "CrossStitchEditor v0.24";
+constexpr const char *AppVersion = "0.25";
+constexpr const char *AppTitle = "CrossStitchEditor v0.25";
 constexpr const char *ProjectPaletteKey = "palette";
 
 struct ColorSymbolAlias {
@@ -403,13 +403,22 @@ void MainWindow::setupUi()
     updateCanvasColorSymbols();
     connect(m_canvas, &StitchCanvas::editAboutToChange, this, &MainWindow::pushUndoSnapshot);
     connect(m_canvas, &StitchCanvas::cellsChanged, this, &MainWindow::handleCanvasCellsChanged);
+    connect(m_canvas, &StitchCanvas::selectionChanged, this, [this]() {
+        updateSelectionStatus();
+        updateEditActions();
+    });
     connect(m_canvas, &StitchCanvas::zoomChanged, this, &MainWindow::updateZoomUi);
     connect(m_canvas, &StitchCanvas::floatingPasteCommitRequested, this, &MainWindow::commitFloatingPaste);
     connect(m_canvas, &StitchCanvas::floatingPasteCancelRequested, this, &MainWindow::cancelFloatingPaste);
     connect(m_canvas, &StitchCanvas::floatingSelectionMoveStarted, this, [this]() {
         m_floatingPastePaletteEntries.clear();
+        updateEditActions();
         statusBar()->showMessage("Moving selection: drag or arrow keys to move, Enter to place, Esc to cancel");
     });
+
+    if (QClipboard *clipboard = QApplication::clipboard()) {
+        connect(clipboard, &QClipboard::dataChanged, this, &MainWindow::updateEditActions);
+    }
 
     auto *zoomToolBar = addToolBar("Zoom");
     zoomToolBar->setMovable(false);
@@ -635,6 +644,7 @@ void MainWindow::setupUi()
     updateHistoryActions();
     updateZoomUi();
     updateWindowTitle();
+    updateEditActions();
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -944,7 +954,55 @@ void MainWindow::updateCanvasColorSymbols()
 
 void MainWindow::updateSelectionStatus()
 {
+    if (m_canvas != nullptr && m_canvas->hasFloatingPaste()) {
+        statusBar()->showMessage(
+            m_canvas->floatingPasteIsSelectionMove()
+                ? QStringLiteral("Moving selection: drag or arrow keys to move, Enter to place, Esc to cancel")
+                : QStringLiteral("Floating paste: drag or arrow keys to move, Enter to place, Esc to cancel")
+        );
+        return;
+    }
+
+    if (m_canvas != nullptr && m_canvas->hasSelection()) {
+        const QSize size = m_canvas->selectionSize();
+        statusBar()->showMessage(QStringLiteral("Selection: %1 × %2").arg(size.width()).arg(size.height()));
+        return;
+    }
+
     statusBar()->showMessage(QString("Selected: %1 | Tool: %2").arg(m_selectedColorText, m_selectedToolName));
+}
+
+void MainWindow::updateEditActions()
+{
+    const bool hasCanvas = m_canvas != nullptr;
+    const bool hasSelection = hasCanvas && m_canvas->hasSelection();
+    const bool hasFloatingPaste = hasCanvas && m_canvas->hasFloatingPaste();
+    bool hasClipboardImage = false;
+    if (const QClipboard *clipboard = QApplication::clipboard()) {
+        const QMimeData *mimeData = clipboard->mimeData(QClipboard::Clipboard);
+        hasClipboardImage = mimeData != nullptr && mimeData->hasImage();
+    }
+    const bool hasPasteSource = m_clipboard.isValid() || hasClipboardImage;
+
+    if (m_copyAction != nullptr) {
+        m_copyAction->setEnabled(hasSelection && !hasFloatingPaste);
+    }
+
+    if (m_cutAction != nullptr) {
+        m_cutAction->setEnabled(hasSelection && !hasFloatingPaste);
+    }
+
+    if (m_deleteAction != nullptr) {
+        m_deleteAction->setEnabled(hasSelection && !hasFloatingPaste);
+    }
+
+    if (m_clearSelectionAction != nullptr) {
+        m_clearSelectionAction->setEnabled(hasSelection || hasFloatingPaste);
+    }
+
+    if (m_pasteAction != nullptr) {
+        m_pasteAction->setEnabled(hasPasteSource);
+    }
 }
 
 void MainWindow::updateWindowTitle()
@@ -1192,23 +1250,23 @@ void MainWindow::setupMenus()
     selectAllAction->setShortcut(QKeySequence::SelectAll);
     connect(selectAllAction, &QAction::triggered, this, &MainWindow::selectAll);
 
-    auto *clearSelectionAction = editMenu->addAction("Clear Selection");
-    clearSelectionAction->setShortcut(QKeySequence(Qt::Key_Escape));
-    connect(clearSelectionAction, &QAction::triggered, this, &MainWindow::clearSelection);
+    m_clearSelectionAction = editMenu->addAction("Clear Selection");
+    m_clearSelectionAction->setShortcuts({QKeySequence("Ctrl+D"), QKeySequence(Qt::Key_Escape)});
+    connect(m_clearSelectionAction, &QAction::triggered, this, &MainWindow::clearSelection);
 
     editMenu->addSeparator();
 
-    auto *copyAction = editMenu->addAction("&Copy");
-    copyAction->setShortcut(QKeySequence::Copy);
-    connect(copyAction, &QAction::triggered, this, &MainWindow::copySelection);
+    m_copyAction = editMenu->addAction("&Copy");
+    m_copyAction->setShortcut(QKeySequence::Copy);
+    connect(m_copyAction, &QAction::triggered, this, &MainWindow::copySelection);
 
-    auto *cutAction = editMenu->addAction("Cu&t");
-    cutAction->setShortcut(QKeySequence::Cut);
-    connect(cutAction, &QAction::triggered, this, &MainWindow::cutSelection);
+    m_cutAction = editMenu->addAction("Cu&t");
+    m_cutAction->setShortcut(QKeySequence::Cut);
+    connect(m_cutAction, &QAction::triggered, this, &MainWindow::cutSelection);
 
-    auto *pasteAction = editMenu->addAction("&Paste");
-    pasteAction->setShortcut(QKeySequence::Paste);
-    connect(pasteAction, &QAction::triggered, this, &MainWindow::pasteClipboard);
+    m_pasteAction = editMenu->addAction("&Paste");
+    m_pasteAction->setShortcut(QKeySequence::Paste);
+    connect(m_pasteAction, &QAction::triggered, this, &MainWindow::pasteClipboard);
 
     auto *pasteImageAction = editMenu->addAction("Paste Image from Clipboard...");
     connect(pasteImageAction, &QAction::triggered, this, &MainWindow::pasteImageFromClipboard);
@@ -1218,9 +1276,9 @@ void MainWindow::setupMenus()
     auto *cropAction = editMenu->addAction("Crop to Selection");
     connect(cropAction, &QAction::triggered, this, &MainWindow::cropToSelection);
 
-    auto *deleteAction = editMenu->addAction("&Delete Selection");
-    deleteAction->setShortcut(QKeySequence::Delete);
-    connect(deleteAction, &QAction::triggered, this, &MainWindow::deleteSelection);
+    m_deleteAction = editMenu->addAction("&Delete Selection");
+    m_deleteAction->setShortcut(QKeySequence::Delete);
+    connect(m_deleteAction, &QAction::triggered, this, &MainWindow::deleteSelection);
 
     auto *viewMenu = menuBar()->addMenu("&View");
 
@@ -1349,8 +1407,12 @@ void MainWindow::selectAll()
         return;
     }
 
+    if (m_canvas->hasFloatingPaste()) {
+        cancelFloatingPaste();
+    }
+
     m_canvas->selectAll();
-    statusBar()->showMessage("Selected entire pattern");
+    updateSelectionStatus();
 }
 
 void MainWindow::clearSelection()
@@ -1370,7 +1432,7 @@ void MainWindow::clearSelection()
     }
 
     m_canvas->clearSelection();
-    statusBar()->showMessage("Selection cleared");
+    updateSelectionStatus();
 }
 
 void MainWindow::cropToSelection()
@@ -1546,6 +1608,7 @@ void MainWindow::startFloatingPaste(
     m_floatingPastePaletteEntries = paletteEntries;
     m_canvas->startFloatingPaste(block, topLeft);
     selectTool(StitchCanvas::Tool::Move, QStringLiteral("Move"));
+    updateEditActions();
 }
 
 void MainWindow::commitFloatingPaste()
@@ -1656,6 +1719,7 @@ bool MainWindow::copySelectionToClipboard()
     statusBar()->showMessage(
         QString("Copied %1 x %2 selection").arg(m_clipboard.width).arg(m_clipboard.height)
     );
+    updateEditActions();
     return true;
 }
 

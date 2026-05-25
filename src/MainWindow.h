@@ -90,6 +90,7 @@ private:
     void updatePaletteSelection();
     void updateCanvasColorSymbols();
     void updateSelectionStatus();
+    void updateEditActions();
     void updateWindowTitle();
     void setProjectDirty(bool dirty);
     bool maybeSaveUnsavedChanges();
@@ -162,6 +163,11 @@ private:
     QTableWidget *m_legendTable = nullptr;
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
+    QAction *m_copyAction = nullptr;
+    QAction *m_cutAction = nullptr;
+    QAction *m_pasteAction = nullptr;
+    QAction *m_clearSelectionAction = nullptr;
+    QAction *m_deleteAction = nullptr;
     QAction *m_zoomInAction = nullptr;
     QAction *m_zoomOutAction = nullptr;
     QAction *m_resetZoomAction = nullptr;

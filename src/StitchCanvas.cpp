@@ -100,6 +100,7 @@ void StitchCanvas::clearPattern()
     m_cells.fill(QColor());
     clearSelection();
     update();
+    emit selectionChanged();
     emit cellsChanged();
 }
 
@@ -123,6 +124,7 @@ void StitchCanvas::resizePattern(int width, int height)
     updateCanvasSize();
     updateGeometry();
     update();
+    emit selectionChanged();
     emit cellsChanged();
 }
 
@@ -147,6 +149,7 @@ bool StitchCanvas::setPatternFromCells(int width, int height, const QVector<QCol
     updateCanvasSize();
     updateGeometry();
     update();
+    emit selectionChanged();
     emit cellsChanged();
     return true;
 }
@@ -226,6 +229,11 @@ QRect StitchCanvas::selectionRect() const
     return QRect(left, top, right - left + 1, bottom - top + 1).intersected(validGridRect());
 }
 
+QSize StitchCanvas::selectionSize() const
+{
+    return selectionRect().size();
+}
+
 StitchCanvas::CellBlock StitchCanvas::selectedCellBlock() const
 {
     if (!m_hasSelection) {
@@ -255,6 +263,7 @@ void StitchCanvas::selectAll()
     m_selectionAnchor = QPoint(0, 0);
     m_selectionCurrent = QPoint(m_gridWidth - 1, m_gridHeight - 1);
     update();
+    emit selectionChanged();
 }
 
 void StitchCanvas::clearSelection()
@@ -268,6 +277,7 @@ void StitchCanvas::clearSelection()
     m_selectionAnchor = QPoint(-1, -1);
     m_selectionCurrent = QPoint(-1, -1);
     update();
+    emit selectionChanged();
 }
 
 bool StitchCanvas::pasteCellBlock(const CellBlock &block, const QPoint &topLeft)
@@ -305,6 +315,7 @@ void StitchCanvas::startFloatingPaste(const CellBlock &block, const QPoint &topL
     resetDragState();
     setFocus(Qt::ShortcutFocusReason);
     update();
+    emit selectionChanged();
 }
 
 bool StitchCanvas::commitFloatingPaste()
@@ -347,6 +358,7 @@ void StitchCanvas::cancelFloatingPaste()
     }
 
     update();
+    emit selectionChanged();
 }
 
 void StitchCanvas::moveFloatingPaste(int deltaX, int deltaY)
@@ -441,6 +453,7 @@ void StitchCanvas::restorePatternSnapshot(const PatternSnapshot &snapshot)
     updateCanvasSize();
     updateGeometry();
     update();
+    emit selectionChanged();
     emit cellsChanged();
 }
 
@@ -448,7 +461,7 @@ QJsonObject StitchCanvas::toJson() const
 {
     QJsonObject object;
     object["app"] = "CrossStitchEditor";
-    object["version"] = "0.24";
+    object["version"] = "0.25";
     object[CellFormatKey] = CellFormatColorsOrNull;
     object["width"] = m_gridWidth;
     object["height"] = m_gridHeight;
@@ -681,6 +694,7 @@ bool StitchCanvas::applyCellBlock(const CellBlock &block, const QPoint &topLeft,
     }
 
     update();
+    emit selectionChanged();
 
     if (changed) {
         emit cellsChanged();
@@ -884,6 +898,7 @@ bool StitchCanvas::startFloatingSelectionMove(const QPoint &grabCell)
     setFocus(Qt::ShortcutFocusReason);
     emit floatingSelectionMoveStarted();
     update();
+    emit selectionChanged();
     return true;
 }
 
@@ -1117,9 +1132,9 @@ void StitchCanvas::paintEvent(QPaintEvent *event)
                 selectedCells.height() * cellSize
             );
 
-            painter.fillRect(selectedPixels.adjusted(1, 1, -1, -1), QColor(37, 99, 235, 36));
+            painter.fillRect(selectedPixels.adjusted(1, 1, -1, -1), QColor(37, 99, 235, 24));
 
-            QPen selectionPen(QColor("#2563eb"), qBound(1, cellSize / 10, 3));
+            QPen selectionPen(QColor("#1d4ed8"), qBound(1, cellSize / 12, 3));
             selectionPen.setStyle(Qt::DashLine);
             painter.setPen(selectionPen);
             painter.setBrush(Qt::NoBrush);
@@ -1236,6 +1251,7 @@ void StitchCanvas::mousePressEvent(QMouseEvent *event)
         m_selectionAnchor = QPoint(gridX, gridY);
         m_selectionCurrent = QPoint(gridX, gridY);
         update();
+        emit selectionChanged();
         return;
     }
 
@@ -1290,6 +1306,7 @@ void StitchCanvas::mouseMoveEvent(QMouseEvent *event)
 
             m_selectionCurrent = newCurrent;
             update();
+            emit selectionChanged();
         }
         return;
     }
@@ -1336,6 +1353,7 @@ void StitchCanvas::mouseReleaseEvent(QMouseEvent *event)
         m_isSelecting = false;
         m_mouseEditSnapshotTaken = false;
         update();
+        emit selectionChanged();
         return;
     }
 

@@ -6,6 +6,7 @@
 #include <QPoint>
 #include <QPointF>
 #include <QRect>
+#include <QSize>
 #include <QString>
 #include <QVector>
 #include <QWidget>
@@ -65,6 +66,7 @@ public:
     void clearColor(const QColor &color);
     bool hasSelection() const;
     QRect selectionRect() const;
+    QSize selectionSize() const;
     CellBlock selectedCellBlock() const;
     bool clearSelectedCells();
     void selectAll();
@@ -92,6 +94,7 @@ public:
 signals:
     void editAboutToChange();
     void cellsChanged();
+    void selectionChanged();
     void zoomChanged(int percent);
     void floatingPasteCommitRequested();
     void floatingPasteCancelRequested();
