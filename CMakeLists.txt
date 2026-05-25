@@ -35,6 +35,7 @@ qt_add_resources(crossstitcheditor "app_icons"
         resources/icons/move.svg
         resources/icons/pencil.svg
         resources/icons/select.svg
+        assets/fonts/JesterStitchSymbols.ttf
         data/dmc_colors.tsv
 )
 

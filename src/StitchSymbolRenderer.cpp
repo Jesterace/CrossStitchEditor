@@ -1,6 +1,7 @@
 #include "StitchSymbolRenderer.h"
 
 #include <QFont>
+#include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QPainter>
 #include <QPen>
@@ -56,12 +57,29 @@ QVector<QString> legacySymbolPool()
     return symbols;
 }
 
+QString jesterSymbolFontFamily()
+{
+    static const QString family = [] {
+        const int fontId = QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/JesterStitchSymbols.ttf"));
+        const QStringList families = QFontDatabase::applicationFontFamilies(fontId);
+        return families.isEmpty() ? QString() : families.first();
+    }();
+
+    return family;
+}
+
 QFont symbolFontForRect(const QPainter &painter, const QRectF &rect)
 {
     const qreal side = qMin(rect.width(), rect.height());
+
     QFont font = painter.font();
-    font.setBold(true);
-    font.setPixelSize(qBound(6, static_cast<int>(side * 0.72), 96));
+    const QString symbolFamily = jesterSymbolFontFamily();
+    if (!symbolFamily.isEmpty()) {
+        font.setFamily(symbolFamily);
+    }
+
+    font.setBold(false);
+    font.setPixelSize(qBound(8, static_cast<int>(side * 0.92), 128));
     return font;
 }
 
@@ -79,30 +97,14 @@ void drawCenteredText(QPainter &painter, const QString &symbol, const QRectF &re
 
 const QVector<QString> &symbolPool()
 {
-    static const QVector<QString> symbols = {
-        QString(QChar(0x25CF)), QString(QChar(0x25A0)), QString(QChar(0x25B2)),
-        QString(QChar(0x2605)), QString(QChar(0x2663)), QString(QChar(0x25C6)),
-        QString(QChar(0x25CB)), QString(QChar(0x271A)), QString(QChar(0x2716)),
-        QString(QChar(0x25C7)), QString(QChar(0x25BC)), QString(QChar(0x2600)),
-        QString(QChar(0x266B)), QString(QChar(0x2660)), QString(QChar(0x2665)),
-        QString(QChar(0x273F)), QString(QChar(0x2726)), QString(QChar(0x2727)),
-        QString(QChar(0x2729)), QString(QChar(0x272A)), QString(QChar(0x2736)),
-        QString(QChar(0x2737)), QString(QChar(0x2739)), QString(QChar(0x273A)),
-        QString(QChar(0x273D)), QString(QChar(0x273E)), QString(QChar(0x2B1F)),
-        QString(QChar(0x2B22)), QString(QChar(0x2B23)), QString(QChar(0x25D0)),
-        QString(QChar(0x25D1)), QString(QChar(0x25D2)), QString(QChar(0x25D3)),
-        QString(QChar(0x25C8)), QString(QChar(0x25C9)), QString(QChar(0x25CE)),
-        QString(QChar(0x25CD)), QString(QChar(0x25CC)), QString(QChar(0x25B3)),
-        QString(QChar(0x25BD)), QString(QChar(0x25A1)), QString(QChar(0x25A3)),
-        QString(QChar(0x25A7)), QString(QChar(0x25A8)), QString(QChar(0x25B6)),
-        QString(QChar(0x25C0)), QString(QChar(0x25E2)), QString(QChar(0x25E3)),
-        QString(QChar(0x25E4)), QString(QChar(0x25E5)), QString(QChar(0x25A9)),
-        QString(QChar(0x25EA)), QString(QChar(0x25EB)), QString(QChar(0x25EC)),
-        QString(QChar(0x25ED)), QString(QChar(0x25EE)), QString(QChar(0x25EF)),
-        QString(QChar(0x2606)), QString(QChar(0x2666)), QString(QChar(0x2667)),
-        QString(QChar(0x2662)), QString(QChar(0x2661)), QString(QChar(0x2715)),
-        QString(QChar(0x2720)), QString(QChar(0x271B)), QString(QChar(0x2723))
-    };
+    static const QVector<QString> symbols = [] {
+        QVector<QString> generated;
+        generated.reserve(64);
+        for (int index = 0; index < 64; ++index) {
+            generated.append(QString(QChar(0xE000 + index)));
+        }
+        return generated;
+    }();
 
     return symbols;
 }
